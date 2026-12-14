@@ -101,7 +101,7 @@ body { background: var(--bg); color: var(--text); line-height: 1.5; }
 .btn-primary { background: var(--accent); color: #fff; border: none; padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; text-align: center; text-decoration: none; display: inline-block; }
 .btn-primary:hover { background: #1d4ed8; }
 .btn-sm { padding: 0.55rem 0.75rem; border-radius: 7px; border: 1px solid var(--border); background: #fff; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: var(--text); text-align: center; text-decoration: none; display: inline-block; }
-.btn-sm:hover { background: #f1f5f9; }
+.btn-sm:hover { background: #000000; }
 .btn-danger-outline { border-color: #fecaca; color: var(--danger); background: #fef2f2; }
 .btn-danger-outline:hover { background: #fee2e2; }
 .btn-whatsapp { grid-column: span 2; background: var(--whatsapp); color: #fff; border: none; padding: 0.7rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; margin-top: 4px; }

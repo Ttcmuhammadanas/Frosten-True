@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= store.name %> - Account Statement</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    /* താഴെ വരുന്ന ഒതുങ്ങിയ ഫ്ലോട്ടിംഗ് ബട്ടൺ */
+    .floating-pay-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 50px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+      z-index: 150;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* താഴെ നിന്ന് ഒതുങ്ങി ഉയർന്നു വരുന്ന Bottom Modal */
+    .bottom-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      align-items: flex-end; /* താഴെ അലൈൻ ചെയ്യാൻ */
+      justify-content: center;
+      z-index: 300;
+    }
+    .bottom-modal.active {
+      display: flex;
+    }
+    .bottom-sheet {
+      background: #ffffff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 20px 20px 0 0;
+      padding: 1.25rem 1.5rem 1.75rem;
+      text-align: center;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.15);
+      animation: slideUp 0.22s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #cbd5e1;
+      border-radius: 4px;
+      margin: 0 auto 12px;
+    }
+  </style>
+</head>
+<body style="padding-bottom: 80px;">
+  <header class="navbar">
+    <div class="nav-brand">
+      <span class="logo-dot"></span>
+      <img src="/images/logo.png" alt="ExecBill Logo" class="logo-img">
+      <h2>ExecBill <span>Statement</span></h2>
+    </div>
+    <div class="nav-actions">
+      <button onclick="window.print()" class="btn-sm">Print / PDF</button>
+    </div>
+  </header>
+
+  <main class="container" style="max-width: 800px;">
+    <!-- Store Summary Card -->
+    <div class="store-card" style="margin-bottom: 1.5rem;">
+      <div class="store-header">
+        <div>
+          <div class="store-title" style="font-size: 1.4rem;"><%= store.name %></div>
+          <div class="store-meta">Owner: <%= store.owner %> • <%= store.location %></div>
+        </div>
+        <span class="badge <%= store.pendingAmount <= 0 ? 'badge-cleared' : 'badge-pending' %>">
+          <%= store.pendingAmount <= 0 ? 'Cleared' : 'Pending' %>
+        </span>
+      </div>
+
+      <div class="metrics-box" style="margin-bottom: 0;">
+        <div class="metric-item">
+          <span>Supplied Pieces</span>
+          <strong><%= store.pieces %> pcs</strong>
+        </div>
+        <div class="metric-item">
+          <span>Total Billed</span>
+          <strong>₹<%= store.totalPrice.toLocaleString('en-IN') %></strong>
+        </div>
+        <div class="metric-item paid">
+          <span>Paid Amount</span>
+          <strong>₹<%= store.paidAmount.toLocaleString('en-IN') %></strong>
+        </div>
+        <div class="metric-item pending">
+          <span>Pending Balance</span>
+          <strong>₹<%= store.pendingAmount.toLocaleString('en-IN') %></strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transaction History -->
+    <div class="store-card">
+      <h3 style="margin-bottom: 1rem; color: var(--primary);">Transaction History</h3>
+      <div style="overflow-x: auto;">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Details</th>
+              <th>Amount</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (store.ledger && store.ledger.length > 0) { %>
+              <% store.ledger.forEach(item => { %>
+                <tr>
+                  <td><%= item.date %></td>
+                  <td><strong><%= item.type %></strong></td>
+                  <td>
+                    <%= item.type === 'SUPPLY' ? `${item.pieces} pcs @ ₹${item.rate}` : (item.method || 'Payment') %>
+                  </td>
+                  <td>₹<%= Number(item.amount).toLocaleString('en-IN') %></td>
+                  <td><%= item.note || '-' %></td>
+                </tr>
+              <% }) %>
+            <% } else { %>
+              <tr>
+                <td colspan="5" style="text-align:center; color: var(--muted);">No transactions recorded yet.</td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <% if (store.pendingAmount > 0) { 
+       const upiLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${store.pendingAmount}&cu=INR&tn=${encodeURIComponent('Bill - ' + store.name)}`;
+  %>
+    <!-- താഴെ വലതുവശത്ത് നിൽക്കുന്ന ഒതുങ്ങിയ Pay ബട്ടൺ -->
+    <button type="button" class="floating-pay-btn" onclick="document.getElementById('upiBottomModal').classList.add('active')">
+      Pay ₹<%= store.pendingAmount.toLocaleString('en-IN') %>
+    </button>
+
+    <!-- താഴെ നിന്ന് ഒതുങ്ങി തുറന്നുവരുന്ന Bottom Modal -->
+    <div id="upiBottomModal" class="bottom-modal" onclick="if(event.target === this) this.classList.remove('active')">
+      <div class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <strong style="font-size: 1rem; color: var(--primary);">Scan or Tap to Pay</strong>
+          <button type="button" class="close-btn" onclick="document.getElementById('upiBottomModal').classList.remove('active')">×</button>
+        </div>
+
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+          Pending Amount: <strong style="color: var(--danger);">₹<%= store.pendingAmount.toLocaleString('en-IN') %></strong>
+        </p>
+
+        <!-- QR കോഡിൽ തൊട്ടാൽ നേരിട്ട് UPI ആപ്പ് തുറക്കും -->
+        <a href="<%= upiLink %>" style="display: inline-block; padding: 10px; background: #ffffff; border-radius: 10px; border: 1px solid var(--border);">
+          <div id="upiQrBox"></div>
+        </a>
+
+        <div style="margin-top: 14px;">
+          <a href="<%= upiLink %>" class="btn-primary full-width" style="padding: 0.7rem;">
+            Open UPI App (GPay / PhonePe)
+          </a>
+        </div>
+
+        <p style="font-size: 0.75rem; color: var(--muted); margin-top: 8px;">
+          UPI ID: <%= upiId %>
+        </p>
+      </div>
+    </div>
+
+    <script>
+      new QRCode(document.getElementById("upiQrBox"), {
+        text: "<%- upiLink %>",
+        width: 140,
+        height: 140,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    </script>
+  <% } %>
+</body>
+</html>

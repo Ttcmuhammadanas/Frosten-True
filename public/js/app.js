@@ -162,7 +162,7 @@ function renderDashboard(stores) {
           <button class="btn-whatsapp" href="tel:${store.whatsappNumber}" onclick="sendWhatsApp(${store.id})">
             Send Statement via WhatsApp
           </button>
-          <button class="btn-delete" onclick="deleteStore(${store.id})">Delete Store</button>
+         
         </div>
       </div>
     `;
@@ -489,9 +489,10 @@ async function sendWhatsApp(storeId) {
   }
 
   // 3. യാതൊരു ഷെയർ മെനുവോ കൺഫർമേഷനോ ഇല്ലാതെ നേരെ ആ നമ്പറിലേക്ക് വാട്സാപ്പ് തുറക്കുന്നു
-  const shortMsg = `Hello ${store.owner}, please find attached the Billing Statement PDF for *${store.name}* (Pending Balance: *₹${pendingAmount.toLocaleString('en-IN')}*).`;
-  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(shortMsg)}`;
+ const statementLink = `${window.location.origin}/statement/${store.id}`;
+  const shortMsg = `Hello ${store.owner},\nHere is the live billing statement for *${store.name}*:\n\n• Pending Balance: *₹${pendingAmount.toLocaleString('en-IN')}*\n• View Full History & PDF: ${statementLink}`;
   
+  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(shortMsg)}`;
   window.location.href = whatsappUrl;
 }
 // ==========================================

@@ -198,6 +198,30 @@ app.get('/logout', (req, res) => {
   res.redirect('/login');
 });
 
+// കസ്റ്റമർക്ക് സ്വന്തം കടയുടെ ഹിസ്റ്ററി മാത്രം കാണാനുള്ള പേജ് (No Login Required)
+app.get('/statement/:id', async (req, res) => {
+  try {
+    const targetId = String(req.params.id).trim();
+    const stores = await getAllStores();
+    const store = stores.find(s => String(s.id).trim() === targetId);
+
+    if (!store) {
+      return res.status(404).send('<h2 style="text-align:center;margin-top:50px;">Store Statement Not Found!</h2>');
+    }
+
+    const pendingAmount = Math.max(0, store.totalPrice - store.paidAmount);
+    
+    res.render('store-statement', { 
+      store: { ...store, pendingAmount },
+      upiId: process.env.UPI_ID || 'yourname@upi',
+      upiName: process.env.UPI_NAME || 'ExecBill Enterprise'
+    });
+  } catch (error) {
+    console.error('Customer statement error:', error.message);
+    res.status(500).send('Unable to load statement right now.');
+  }
+});
+
 app.get('/dashboard', requireAuth, (req, res) => {
   res.render('dashboard', { user: req.session.user });
 });
