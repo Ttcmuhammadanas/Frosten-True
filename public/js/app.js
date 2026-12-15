@@ -159,6 +159,8 @@ function renderDashboard(stores) {
           <button class="btn-sm" onclick="openTransactionModal(${store.id}, 'PAYMENT')">+ Record Paid</button>
           <button class="btn-sm" onclick="viewLedger(${store.id})">View Statement</button>
           <button class="btn-sm" style="color:#dc2626;" onclick="deleteStore(${store.id})">Delete</button>
+          
+          
           <button class="btn-whatsapp" href="tel:${store.whatsappNumber}" onclick="sendWhatsApp(${store.id})">
             Send Statement via WhatsApp
           </button>
@@ -226,6 +228,10 @@ function openTransactionModal(storeId, type) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
   if (!store) return;
 
+  // പഴയ വിവരങ്ങൾ ബോക്സിൽ കിടപ്പുണ്ടെങ്കിൽ ക്ലിയർ ചെയ്യുന്നു
+  const form = document.getElementById('transactionForm');
+  if (form) form.reset();
+
   document.getElementById('txStoreId').value = storeId;
   document.getElementById('txType').value = type;
   document.getElementById('txModalTitle').innerText =
@@ -233,6 +239,14 @@ function openTransactionModal(storeId, type) {
 
   document.getElementById('supplyFields').style.display = type === 'SUPPLY' ? 'block' : 'none';
   document.getElementById('paymentFields').style.display = type === 'PAYMENT' ? 'block' : 'none';
+
+  // Settings-ൽ സേവ് ചെയ്ത Pack Price ഓട്ടോമാറ്റിക്കായി നൽകുന്നു
+  if (type === 'SUPPLY') {
+    const savedRate = localStorage.getItem('defaultPackPrice');
+    if (savedRate) {
+      document.getElementById('txRate').value = savedRate;
+    }
+  }
 
   openModal('transactionModal');
 }
@@ -245,6 +259,7 @@ document.getElementById('transactionForm').addEventListener('submit', async (e) 
     submitBtn.disabled = true;
     submitBtn.innerText = 'Updating...';
   }
+ 
 
   try {
     const storeId = document.getElementById('txStoreId').value;
@@ -285,7 +300,9 @@ document.getElementById('transactionForm').addEventListener('submit', async (e) 
   }
 });
 
-// 6. View Full Store Ledger (വെബ്സൈറ്റിൽ മുഴുവൻ ഹിസ്റ്ററിയും കാണാൻ)
+// ==========================================
+// 6. VIEW FULL STORE LEDGER (Download PDF ബട്ടൺ സഹിതം)
+// ==========================================
 function viewLedger(storeId) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
   if (!store) return;
@@ -304,29 +321,35 @@ function viewLedger(storeId) {
   `).join('');
 
   document.getElementById('ledgerContent').innerHTML = `
-    <table class="ledger-table">
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Type</th>
-          <th>Details</th>
-          <th>Amount</th>
-          <th>Note</th>
-        </tr>
-      </thead>
-      <tbody>${rows || '<tr><td colspan="5" style="text-align:center;">No transactions yet</td></tr>'}</tbody>
-    </table>
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+      <button class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;" onclick="downloadStatementPDF(${store.id})">
+        Download PDF Statement
+      </button>
+    </div>
+    <div style="overflow-x: auto;">
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Details</th>
+            <th>Amount</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>${rows || '<tr><td colspan="5" style="text-align:center;">No transactions yet</td></tr>'}</tbody>
+      </table>
+    </div>
   `;
   openModal('ledgerModal');
 }
 
 // ==========================================
-// 7. FILTER ACTIVE LEDGER (Cleared ആയതിനു ശേഷമുള്ളവ മാത്രം എടുക്കാൻ)
+// 7. FILTER ACTIVE LEDGER
 // ==========================================
 function getActiveLedger(ledgerList) {
   if (!Array.isArray(ledgerList) || ledgerList.length === 0) return [];
 
-  // പഴയതിൽ നിന്ന് പുതിയതിലേക്ക് (Chronological order) പരിശോധിക്കുന്നു
   const chronological = [...ledgerList].reverse();
   let runningBalance = 0;
   let lastClearedIndex = -1;
@@ -339,35 +362,30 @@ function getActiveLedger(ledgerList) {
       runningBalance -= amt;
     }
 
-    // ബാലൻസ് 0 അല്ലെങ്കിൽ അതിൽ താഴെ എത്തിയ അവസാന പോയിന്റ് അടയാളപ്പെടുത്തുന്നു
     if (runningBalance <= 0) {
       runningBalance = 0;
       lastClearedIndex = index;
     }
   });
 
-  // അവസാനമായി Cleared ആയതിനു ശേഷമുള്ള പുതിയ എൻട്രികൾ മാത്രം തിരികെ നൽകുന്നു
   const activeEntries = chronological.slice(lastClearedIndex + 1);
-  return activeEntries.reverse(); // വീണ്ടും ഏറ്റവും പുതിയത് മുകളിൽ വരുന്ന രീതിയിലാക്കുന്നു
+  return activeEntries.reverse();
 }
 
 // ==========================================
-// 8. GENERATE PDF STATEMENT & WHATSAPP SHARE
+// 8. DOWNLOAD PDF STATEMENT (Statement Modal-ൽ നിന്ന്)
 // ==========================================
-
-// ഇമേജ് URL-നെ jsPDF-ന് ഉപയോഗിക്കാവുന്ന രീതിയിൽ ലോഡ് ചെയ്യാൻ
 function loadLogoImage(url) {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'Anonymous';
     img.onload = () => resolve(img);
-    img.onerror = () => resolve(null); // ലോഗോ കിട്ടിയില്ലെങ്കിലും PDF മുടങ്ങാതിരിക്കാൻ
+    img.onerror = () => resolve(null);
     img.src = url;
   });
 }
 
-
-async function sendWhatsApp(storeId) {
+async function downloadStatementPDF(storeId) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
   if (!store) return;
 
@@ -376,32 +394,25 @@ async function sendWhatsApp(storeId) {
   const dateStr = new Date().toLocaleDateString('en-IN');
 
   // --- PDF HEADER ---
-  // --- PDF HEADER ---
-  doc.setFillColor(15, 23, 42); // Dark Executive Header
+  doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, 210, 35, 'F');
 
-  // ലോഗോ ലോഡ് ചെയ്ത് വലതുവശത്തോ ഇടതുവശത്തോ ചേർക്കുന്നു
   const logoImg = await loadLogoImage('/images/logo.png');
   
   if (logoImg) {
-    // ഇടതുവശത്ത് ലോഗോയും അതിനടുത്ത് എഴുത്തും വരുന്ന രീതിയിൽ:
-    doc.addImage(logoImg, 'PNG', 14, 7, 75, 21); // (image, format, x, y, width, height)
-
+    doc.addImage(logoImg, 'PNG', 14, 7, 75, 21);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(15);
     doc.setFont('helvetica', 'bold');
     doc.text('BILLING STATEMENT', 100, 20);
-
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Date: ${dateStr}`, 100 , 24);
+    doc.text(`Date: ${dateStr}`, 100, 26);
   } else {
-    // ലോഗോ ലോഡ് ആയില്ലെങ്കിൽ പഴയതുപോലെ ടെക്സ്റ്റ് മാത്രം കാണിക്കും
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(18);
     doc.setFont('helvetica', 'bold');
     doc.text('BILLING STATEMENT', 14, 18);
-
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
     doc.text(`Date: ${dateStr}`, 14, 26);
@@ -439,7 +450,7 @@ async function sendWhatsApp(storeId) {
     styles: { fontSize: 10, cellPadding: 4 }
   });
 
-  // --- TRANSACTION LEDGER TABLE (Cleared ആയതിനു ശേഷമുള്ളവ മാത്രം) ---
+  // --- TRANSACTION LEDGER TABLE ---
   const rawLedger = Array.isArray(store.ledger) ? store.ledger : [];
   const ledgerList = getActiveLedger(rawLedger);
 
@@ -478,26 +489,122 @@ async function sendWhatsApp(storeId) {
   doc.text('Thank you for your business!', 14, finalY);
 
   const fileName = `${store.name.replace(/\s+/g, '_')}_Statement_${dateStr.replace(/\//g, '-')}.pdf`;
-
-  // 1. PDF ഫയൽ നേരിട്ട് ഡൗൺലോഡ് ചെയ്യുന്നു
   doc.save(fileName);
+}
 
-  // 2. ഫോൺ നമ്പർ ശരിയാക്കുന്നു (10 അക്കമാണെങ്കിൽ മുന്നിൽ 91 ചേർക്കുന്നു)
+// ==========================================
+// 9. SEND WHATSAPP MESSAGE ONLY (PDF ഇല്ലാതെ)
+// ==========================================
+function sendWhatsApp(storeId) {
+  const store = allStores.find(s => Number(s.id) === Number(storeId));
+  if (!store) return;
+
+  const pendingAmount = Number(store.pendingAmount) || 0;
+  const rawLedger = Array.isArray(store.ledger) ? store.ledger : [];
+
   let cleanPhone = String(store.phone || '').replace(/\D/g, '');
   if (cleanPhone.length === 10) {
     cleanPhone = '91' + cleanPhone;
   }
 
-  // 3. യാതൊരു ഷെയർ മെനുവോ കൺഫർമേഷനോ ഇല്ലാതെ നേരെ ആ നമ്പറിലേക്ക് വാട്സാപ്പ് തുറക്കുന്നു
- const statementLink = `${window.location.origin}/statement/${store.id}`;
-  const shortMsg = `Hello ${store.owner},\nHere is the live billing statement for *${store.name}*:\n\n• Pending Balance: *₹${pendingAmount.toLocaleString('en-IN')}*\n• View Full History & PDF: ${statementLink}`;
+  // ഇന്നത്തെ തീയതിയിലെ Supply Pieces മാത്രം എടുക്കുന്നു
+  const now = new Date();
+  const tDay = now.getDate();
+  const tMonth = now.getMonth() + 1;
+  const tYear = now.getFullYear();
+
+  const todaysPieces = rawLedger.reduce((sum, item) => {
+    const type = String(item.type || '').trim().toUpperCase();
+    if (!item.date || type !== 'SUPPLY') return sum;
+
+    const rawDate = String(item.date).trim();
+    let isToday = false;
+
+    const dmyMatch = rawDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmyMatch) {
+      isToday = Number(dmyMatch[1]) === tDay && Number(dmyMatch[2]) === tMonth && Number(dmyMatch[3]) === tYear;
+    } else {
+      const parsed = new Date(rawDate);
+      if (!isNaN(parsed)) {
+        isToday = parsed.getDate() === tDay && (parsed.getMonth() + 1) === tMonth && parsed.getFullYear() === tYear;
+      }
+    }
+
+    if (isToday) {
+      return sum + (Number(item.pieces) || 0);
+    }
+    return sum;
+  }, 0);
+
+  const statementLink = `${window.location.origin}/statement/${store.id}`;
+  const shortMsg = `Hello *${store.owner}*,\nHere is the live billing statement for *${store.name}*:\n\n• Today's Supply Pieces: *${todaysPieces}*\n• Pending Balance: *₹${pendingAmount.toLocaleString('en-IN')}*\n\n• View Full History & PDF:\n${statementLink}`;
   
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(shortMsg)}`;
   window.location.href = whatsappUrl;
 }
+
 // ==========================================
-// 9. DELETE STORE
+// 10. EDIT & DELETE STORE
 // ==========================================
+function updateStore(storeId) {
+  const store = allStores.find(s => Number(s.id) === Number(storeId));
+  if (!store) return;
+
+  document.getElementById('editStoreId').value = store.id;
+  document.getElementById('editStoreName').value = store.name || '';
+  document.getElementById('editStoreOwner').value = store.owner || '';
+  document.getElementById('editStoreLocation').value = store.location || '';
+  document.getElementById('editStorePhone').value = store.phone || '';
+
+  openModal('editStoreModal');
+}
+
+const editStoreForm = document.getElementById('editStoreForm');
+if (editStoreForm) {
+  editStoreForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn ? submitBtn.innerText : 'Update Store';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Updating...';
+    }
+
+    const storeId = document.getElementById('editStoreId').value;
+    const payload = {
+      name: document.getElementById('editStoreName').value,
+      owner: document.getElementById('editStoreOwner').value,
+      location: document.getElementById('editStoreLocation').value,
+      phone: document.getElementById('editStorePhone').value
+    };
+
+    try {
+      const res = await fetch(`/api/stores/${storeId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await res.json();
+      if (!res.ok) {
+        alert(result.error || 'സ്റ്റോർ വിവരങ്ങൾ അപ്ഡേറ്റ് ചെയ്യാൻ സാധിച്ചില്ല!');
+        return;
+      }
+
+      closeModal('editStoreModal');
+      await fetchStores();
+    } catch (err) {
+      console.error('Update Store Error:', err);
+      alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerText = originalText;
+      }
+    }
+  });
+}
+
 async function deleteStore(storeId) {
   if (!confirm('Are you sure you want to delete this store?')) return;
   try {

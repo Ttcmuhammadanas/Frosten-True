@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings & Reports - ExpetBill</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <img src="/images/logo.png" alt="Logo" class="logo-img">
+      <div>
+        <h2>ExpetBill <span>Settings</span></h2>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <a href="/dashboard" class="btn-outline-sm">← Dashboard</a>
+      <a href="/logout" class="btn-outline-sm">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    
+    <!-- 1. Pack Price Setting Card -->
+    <div class="kpi-card" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <span class="kpi-label">Default Pack Price</span>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-top: 4px;">
+            This price will be used as the default rate for new supply entries. You can change it anytime. 
+        </p>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <input type="number" id="defaultPackPrice" placeholder="ഉദാ: 150" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;">
+        <button class="btn-primary" onclick="savePackPrice()" style="padding: 0.6rem 1.2rem;">Save Price</button>
+      </div>
+    </div>
+
+    <!-- 2. Overall Summary KPIs (Deleted സ്റ്റോറുകൾ ഉൾപ്പെടെയുള്ള ആകെ കണക്ക്) -->
+    <h3 style="margin-bottom: 0.75rem; color: var(--primary);">Overall Business Summary (Including Deleted Stores)</h3>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Supplied Pieces</span>
+        <h3 id="setTotalPieces">0 pcs</h3>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Billed Price</span>
+        <h3 id="setTotalBilled">₹0</h3>
+      </div>
+      <div class="kpi-card success">
+        <span class="kpi-label">Total Received</span>
+        <h3 id="setTotalPaid">₹0</h3>
+      </div>
+      <div class="kpi-card danger">
+        <span class="kpi-label">Total Pending </span>
+        <h3 id="setTotalPending">₹0</h3>
+      </div>
+    </div>
+
+    <!-- 3. Filter & Store Management Table -->
+    <div class="kpi-card">
+      <div class="toolbar" style="margin-bottom: 1rem;">
+        <input type="text" id="settingsSearch" placeholder="Search store, owner, location..." onkeyup="renderSettingsTable()">
+        <select id="statusFilter" onchange="renderSettingsTable()" style="padding: 0.7rem; border: 1px solid var(--border); border-radius: 8px; font-weight: 600;">
+          <option value="ALL">All Stores</option>
+          <option value="PENDING">Pending Only </option>
+          <option value="CLEARED">Cleared Only </option>
+          <option value="DELETED">Deleted Stores </option>
+        </select>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Store Name</th>
+              <th>Owner & Phone</th>
+              <th>Location</th>
+              <th>Total Price</th>
+              <th>Paid</th>
+              <th>Pending</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="settingsStoreBody">
+            <tr><td colspan="8" style="text-align:center;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Edit Store Modal -->
+  <div id="editStoreModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Edit Store Details</h3>
+        <button class="close-btn" onclick="closeModal('editStoreModal')">×</button>
+      </div>
+      <form id="editStoreForm">
+        <input type="hidden" id="editStoreId">
+        <div class="form-group">
+          <label>Store Name</label>
+          <input type="text" id="editStoreName" required>
+        </div>
+        <div class="form-group">
+          <label>Owner Name</label>
+          <input type="text" id="editStoreOwner" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Location</label>
+            <input type="text" id="editStoreLocation" required>
+          </div>
+          <div class="form-group">
+            <label>Phone (WhatsApp)</label>
+            <input type="text" id="editStorePhone" required>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary full-width">Update Store</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let allStoresData = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // സേവ് ചെയ്ത Pack Price ലോഡ് ചെയ്യുന്നു
+      const savedPrice = localStorage.getItem('defaultPackPrice') || '';
+      document.getElementById('defaultPackPrice').value = savedPrice;
+      loadSettingsData();
+    });
+
+    function savePackPrice() {
+      const price = document.getElementById('defaultPackPrice').value;
+      localStorage.setItem('defaultPackPrice', price);
+      alert('Pack Price saved: ₹' + price);
+    }
+
+    async function loadSettingsData() {
+      try {
+        const res = await fetch('/api/stores?includeDeleted=true');
+        const data = await res.json();
+        allStoresData = Array.isArray(data) ? data : [];
+
+        // Deleted ഉൾപ്പെടെയുള്ള മൊത്തം കണക്കുകൾ
+        const totalPieces = allStoresData.reduce((s, x) => s + (Number(x.pieces) || 0), 0);
+        const totalBilled = allStoresData.reduce((s, x) => s + (Number(x.totalPrice) || 0), 0);
+        const totalPaid = allStoresData.reduce((s, x) => s + (Number(x.paidAmount) || 0), 0);
+        const totalPending = allStoresData.reduce((s, x) => s + (Number(x.pendingAmount) || 0), 0);
+
+        document.getElementById('setTotalPieces').innerText = `${totalPieces} pcs`;
+        document.getElementById('setTotalBilled').innerText = `₹${totalBilled.toLocaleString('en-IN')}`;
+        document.getElementById('setTotalPaid').innerText = `₹${totalPaid.toLocaleString('en-IN')}`;
+        document.getElementById('setTotalPending').innerText = `₹${totalPending.toLocaleString('en-IN')}`;
+
+        renderSettingsTable();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderSettingsTable() {
+      const search = document.getElementById('settingsSearch').value.toLowerCase();
+      const filter = document.getElementById('statusFilter').value;
+
+      const filtered = allStoresData.filter(s => {
+        const matchesSearch = s.name.toLowerCase().includes(search) ||
+                              s.owner.toLowerCase().includes(search) ||
+                              (s.location || '').toLowerCase().includes(search);
+        if (!matchesSearch) return false;
+
+        const isDeleted = s.status === 'DELETED';
+        const pending = Number(s.pendingAmount) || 0;
+
+        if (filter === 'DELETED') return isDeleted;
+        if (isDeleted) return false; // മറ്റു ഫിൽട്ടറുകളിൽ Deleted കാണിക്കേണ്ടതില്ല
+        if (filter === 'PENDING') return pending > 0;
+        if (filter === 'CLEARED') return pending <= 0;
+        return true;
+      });
+
+      const tbody = document.getElementById('settingsStoreBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No matching stores found</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const pending = Number(s.pendingAmount) || 0;
+        const isDeleted = s.status === 'DELETED';
+        let statusBadge = `<span class="badge ${pending > 0 ? 'badge-pending' : 'badge-cleared'}">${pending > 0 ? 'Pending' : 'Cleared'}</span>`;
+        if (isDeleted) statusBadge = `<span class="badge" style="background:#e2e8f0; color:#475569;">Deleted</span>`;
+
+        return `
+          <tr>
+            <td><strong>${s.name}</strong></td>
+            <td>${s.owner}<br><small style="color:var(--muted);">${s.phone}</small></td>
+            <td>${s.location || '-'}</td>
+            <td>₹${(Number(s.totalPrice) || 0).toLocaleString('en-IN')}</td>
+            <td style="color:var(--whatsapp); font-weight:600;">₹${(Number(s.paidAmount) || 0).toLocaleString('en-IN')}</td>
+            <td style="color:var(--danger); font-weight:600;">₹${pending.toLocaleString('en-IN')}</td>
+            <td>${statusBadge}</td>
+            <td>
+              <button class="btn-sm" onclick="openEditModal(${s.id})">Edit</button>
+              ${isDeleted ? `<button class="btn-sm btn-danger-outline" onclick="permanentDelete(${s.id})">Remove Forever</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openEditModal(id) {
+      const store = allStoresData.find(s => Number(s.id) === Number(id));
+      if (!store) return;
+      document.getElementById('editStoreId').value = store.id;
+      document.getElementById('editStoreName').value = store.name;
+      document.getElementById('editStoreOwner').value = store.owner;
+      document.getElementById('editStorePhone').value = store.phone;
+      document.getElementById('editStoreLocation').value = store.location || '';
+    
+      document.getElementById('editStoreModal').classList.add('active');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    document.getElementById('editStoreForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editStoreId').value;
+      const payload = {
+        name: document.getElementById('editStoreName').value,
+        owner: document.getElementById('editStoreOwner').value,
+        phone: document.getElementById('editStorePhone').value,
+        location: document.getElementById('editStoreLocation').value
+        
+      };
+
+      const res = await fetch(`/api/stores/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        closeModal('editStoreModal');
+        loadSettingsData();
+      } else {
+        alert('Update failed!');
+      }
+    });
+
+    async function permanentDelete(id) {
+      if (!confirm('ഇത് പൂർണ്ണമായും ഡിലീറ്റ് ചെയ്യണോ? ഇതിന്റെ കണക്കുകളും നഷ്ടപ്പെടും!')) return;
+      const res = await fetch(`/api/stores/${id}?permanent=true`, { method: 'DELETE' });
+      if (res.ok) loadSettingsData();
+    }
+  </script>
+</body>
+</html>

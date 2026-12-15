@@ -167,7 +167,10 @@ app.get('/login', (req, res) => {
   if (req.session.user) return res.redirect('/dashboard');
   res.render('login', { error: null });
 });
-
+// Settings പേജ് തുറക്കാൻ
+app.get('/settings', requireAuth, (req, res) => {
+  res.render('settings', { user: req.session.user });
+});
 // Login Route (Google Sheet-ലെ 'users' ടാബിൽ നിന്ന് പരിശോധിക്കുന്നു)
 app.post('/login', async (req, res) => {
   try {
@@ -303,10 +306,17 @@ app.post('/change-password', requireAuth, async (req, res) => {
 // 4. STORES REST API ROUTES
 // ==========================================
 
+// 1. GET STORES (ഡാഷ്‌ബോർഡിൽ ACTIVE ആയവ മാത്രം, Settings-ൽ എല്ലാം)
 app.get('/api/stores', requireAuth, async (req, res) => {
   try {
+    const includeDeleted = req.query.includeDeleted === 'true';
     const stores = await getAllStores();
-    const enrichedStores = stores.map(s => ({
+    
+    const filteredStores = includeDeleted 
+      ? stores 
+      : stores.filter(s => s.status !== 'DELETED');
+
+    const enrichedStores = filteredStores.map(s => ({
       ...s,
       pendingAmount: Math.max(0, s.totalPrice - s.paidAmount),
     }));
@@ -317,6 +327,7 @@ app.get('/api/stores', requireAuth, async (req, res) => {
   }
 });
 
+// 2. ADD NEW STORE (Status 'ACTIVE' ആയി സേവ് ചെയ്യുന്നു)
 app.post('/api/stores', requireAuth, async (req, res) => {
   try {
     await ensureHeaderRow();
@@ -362,11 +373,12 @@ app.post('/api/stores', requireAuth, async (req, res) => {
       totalPrice,
       paidAmount,
       ledger,
+      status: 'ACTIVE'
     };
 
     await sheets.spreadsheets.values.append({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${SHEET_NAME}!A:I`,
+      range: `${SHEET_NAME}!A:J`,
       valueInputOption: 'USER_ENTERED',
       requestBody: {
         values: [[
@@ -379,6 +391,7 @@ app.post('/api/stores', requireAuth, async (req, res) => {
           newStore.totalPrice,
           newStore.paidAmount,
           JSON.stringify(newStore.ledger),
+          newStore.status
         ]],
       },
     });
@@ -461,47 +474,116 @@ app.post('/api/stores/:id/payment', requireAuth, async (req, res) => {
   }
 });
 
-app.delete('/api/stores/:id', requireAuth, async (req, res) => {
+// 3. EDIT STORE DETAILS (PUT /api/stores/:id)
+app.put('/api/stores/:id', requireAuth, async (req, res) => {
   try {
-    const targetId = String(req.params.id).trim();
-    const stores = await getAllStores();
-    const store = stores.find(s => String(s.id).trim() === targetId);
-    
-    if (!store) {
-      return res.status(404).json({ error: 'Store not found in Google Sheet' });
-    }
+    const storeId = String(req.params.id);
+    const { name, owner, phone, location } = req.body;
 
-    const sheetMeta = await sheets.spreadsheets.get({ spreadsheetId: SPREADSHEET_ID });
-    const targetSheet = sheetMeta.data.sheets.find(
-      s => s.properties.title.toLowerCase() === SHEET_NAME.toLowerCase()
-    );
-
-    if (!targetSheet) {
-      return res.status(500).json({ error: `Tab '${SHEET_NAME}' not found in spreadsheet` });
-    }
-
-    const sheetId = targetSheet.properties.sheetId;
-
-    await sheets.spreadsheets.batchUpdate({
+    const response = await sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
+      range: `${SHEET_NAME}!A2:E`,
+    });
+
+    const rows = response.data.values || [];
+    const rowIndex = rows.findIndex(r => String(r[0]) === storeId);
+    if (rowIndex === -1) return res.status(404).json({ error: 'Store not found' });
+
+    const sheetRowNumber = rowIndex + 2;
+    const cleanPhone = String(phone || '').replace(/\D/g, '');
+
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${SHEET_NAME}!B${sheetRowNumber}:E${sheetRowNumber}`,
+      valueInputOption: 'USER_ENTERED',
       requestBody: {
-        requests: [{
-          deleteDimension: {
-            range: {
-              sheetId: sheetId,
-              dimension: 'ROWS',
-              startIndex: store.rowNumber - 1,
-              endIndex: store.rowNumber,
-            },
-          },
-        }],
+        values: [[name, owner, cleanPhone, location || 'Kerala']],
       },
     });
 
-    res.json({ success: true });
+    res.json({ success: true, message: 'Store updated successfully' });
   } catch (error) {
-    console.error('Error deleting store:', error);
+    console.error('Error updating store:', error.message);
+    res.status(500).json({ error: error.message || 'Failed to update store' });
+  }
+});
+
+// 4. DELETE STORE (ഡാഷ്‌ബോർഡിൽ നിന്ന് മാറ്റുമ്പോൾ 'DELETED' ആക്കുന്നു; Settings-ൽ നിന്ന് permanent=true ആയാൽ പൂർണ്ണമായി കളയുന്നു)
+app.delete('/api/stores/:id', requireAuth, async (req, res) => {
+  try {
+    const storeId = String(req.params.id);
+    const permanent = req.query.permanent === 'true';
+
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${SHEET_NAME}!A2:J`,
+    });
+
+    const rows = response.data.values || [];
+    const rowIndex = rows.findIndex(r => String(r[0]) === storeId);
+    if (rowIndex === -1) return res.status(404).json({ error: 'Store not found' });
+
+    const sheetRowNumber = rowIndex + 2;
+
+    if (permanent) {
+      await sheets.spreadsheets.values.clear({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `${SHEET_NAME}!A${sheetRowNumber}:J${sheetRowNumber}`,
+      });
+    } else {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `${SHEET_NAME}!J${sheetRowNumber}`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values: [['DELETED']] },
+      });
+    }
+
+    res.json({ success: true, message: 'Store removed' });
+  } catch (error) {
+    console.error('Error deleting store:', error.message);
     res.status(500).json({ error: error.message || 'Failed to delete store' });
+  }
+});
+
+// 2. Store ഡിലീറ്റ് ചെയ്യുമ്പോൾ കണക്ക് നഷ്ടപ്പെടാതെ 'DELETED' ആക്കി മാറ്റാൻ
+// (നിങ്ങളുടെ നിലവിലുള്ള app.delete('/api/stores/:id') മാറ്റി ഇത് നൽകുക)
+app.delete('/api/stores/:id', requireAuth, async (req, res) => {
+  try {
+    const storeId = String(req.params.id);
+    const permanent = req.query.permanent === 'true';
+
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: 'Stores!A2:K', // K കോളം Status ആണെന്ന് കരുതുന്നു (നിങ്ങളുടെ Status കോളത്തിന് അനുസരിച്ച് മാറ്റുക)
+    });
+
+    const rows = response.data.values || [];
+    const rowIndex = rows.findIndex(r => String(r[0]) === storeId);
+    if (rowIndex === -1) return res.status(404).json({ error: 'Store not found' });
+
+    const sheetRowNumber = rowIndex + 2;
+
+    if (permanent) {
+      // പൂർണ്ണമായി കളയാൻ (Settings പേജിൽ നിന്ന് മാത്രം)
+      await sheets.spreadsheets.values.clear({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `Stores!A${sheetRowNumber}:K${sheetRowNumber}`,
+      });
+    } else {
+      // ഡാഷ്‌ബോർഡിൽ നിന്ന് മാത്രം മറയ്ക്കാൻ (കണക്കുകൾ നിലനിൽക്കും)
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `Stores!K${sheetRowNumber}`, // Status കോളം
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values: [['DELETED']] },
+      });
+    }
+
+    res.json({ message: 'Store removed' });
+  } catch (err) {
+    console.error('Delete Store Error:', err);
+    res.status(500).json({ error: 'Failed to delete store' });
   }
 });
 
