@@ -8,6 +8,9 @@
   <!-- jsPDF & AutoTable CDN for PDF Bill Generation -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link rel="manifest" href="/manifest-admin.json">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="/images/icon-192.png">
 </head>
 <body>
   <!-- Top Navbar -->
@@ -295,5 +298,10 @@
   
 
   <script src="/js/app.js"></script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(console.error);
+  }
+</script>
 </body>
 </html>

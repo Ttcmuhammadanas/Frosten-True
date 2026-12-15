@@ -6,6 +6,9 @@
   <title><%= store.name %> - Account Statement</title>
   <link rel="stylesheet" href="/css/style.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="manifest" href="/manifest-store.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="/images/store-icon-192.png">
   <style>
     /* താഴെ വരുന്ന ഒതുങ്ങിയ ഫ്ലോട്ടിംഗ് ബട്ടൺ */
     .floating-pay-btn {
@@ -195,5 +198,12 @@
       });
     </script>
   <% } %>
+
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(console.error);
+  }
+</script>
+
 </body>
 </html>
