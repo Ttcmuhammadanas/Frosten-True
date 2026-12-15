@@ -260,7 +260,7 @@
     });
 
     async function permanentDelete(id) {
-      if (!confirm('ഇത് പൂർണ്ണമായും ഡിലീറ്റ് ചെയ്യണോ? ഇതിന്റെ കണക്കുകളും നഷ്ടപ്പെടും!')) return;
+      if (!confirm('Are you sure you want to permanently delete this? All associated records will also be lost!')) return;
       const res = await fetch(`/api/stores/${id}?permanent=true`, { method: 'DELETE' });
       if (res.ok) loadSettingsData();
     }
