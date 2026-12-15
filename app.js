@@ -2,13 +2,12 @@ const dns = require('dns');
 dns.setDefaultResultOrder('ipv4first');
 require('dotenv').config();
 
-
 const express = require('express');
 const cookieSession = require('cookie-session');
 const path = require('path');
 const { google } = require('googleapis');
 
-const app = express(); // <-- ഇത് എപ്പോഴും app.set / app.use എന്നിവയ്ക്ക് മുകളിൽ വരണം!
+const app = express();
 
 const PORT = process.env.PORT || 3000;
 const SPREADSHEET_ID = process.env.SPREADSHEET_ID;
@@ -41,10 +40,53 @@ const auth = new google.auth.GoogleAuth({
 const sheets = google.sheets({ version: 'v4', auth });
 
 // ==========================================
+// 0. PWA MANIFESTS & SERVICE WORKER
+// ==========================================
+app.get('/manifest-admin.json', (req, res) => {
+  res.setHeader('Content-Type', 'application/manifest+json');
+  res.send({
+    name: "ExpetBill Admin",
+    short_name: "ExpetAdmin",
+    start_url: "/dashboard",
+    scope: "/",
+    display: "standalone",
+    background_color: "#0f172a",
+    theme_color: "#0f172a",
+    icons: [
+      { src: "/images/logo.png", sizes: "192x192", type: "image/png" },
+      { src: "/images/logo.png", sizes: "512x512", type: "image/png" }
+    ]
+  });
+});
+
+app.get('/manifest-store.json', (req, res) => {
+  res.setHeader('Content-Type', 'application/manifest+json');
+  res.send({
+    name: "ExpetBill Store Portal",
+    short_name: "My Statement",
+    start_url: "/login",
+    scope: "/",
+    display: "standalone",
+    background_color: "#ffffff",
+    theme_color: "#2563eb",
+    icons: [
+      { src: "/images/logo.png", sizes: "192x192", type: "image/png" },
+      { src: "/images/logo.png", sizes: "512x512", type: "image/png" }
+    ]
+  });
+});
+
+app.get('/sw.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript');
+  res.send(`
+    self.addEventListener('install', (e) => self.skipWaiting());
+    self.addEventListener('fetch', (e) => e.respondWith(fetch(e.request)));
+  `);
+});
+
+// ==========================================
 // 1. USERS / ADMIN HELPER FUNCTIONS
 // ==========================================
-
-// 'users' ടാബിൽ ഹെഡറും ഡിഫോൾട്ട് അഡ്മിനും ഉണ്ടെന്ന് ഉറപ്പാക്കാൻ
 async function ensureUsersSheet() {
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: SPREADSHEET_ID,
@@ -69,7 +111,6 @@ async function ensureUsersSheet() {
   }
 }
 
-// എല്ലാ യൂസർമാരെയും/അഡ്മിനുകളെയും എടുക്കാൻ
 async function getAllUsers() {
   await ensureUsersSheet();
   const res = await sheets.spreadsheets.values.get({
@@ -79,7 +120,7 @@ async function getAllUsers() {
 
   const rows = res.data.values || [];
   return rows
-    .filter(row => row[2]) // email ഉള്ളവ മാത്രം
+    .filter(row => row[2])
     .map((row, index) => ({
       rowNumber: index + 2,
       id: Number(row[0]) || index + 1,
@@ -93,19 +134,18 @@ async function getAllUsers() {
 // ==========================================
 // 2. STORES HELPER FUNCTIONS
 // ==========================================
-
 async function ensureHeaderRow() {
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: SPREADSHEET_ID,
-    range: `${SHEET_NAME}!A1:I1`,
+    range: `${SHEET_NAME}!A1:J1`,
   });
   if (!res.data.values || res.data.values.length === 0) {
     await sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${SHEET_NAME}!A1:I1`,
+      range: `${SHEET_NAME}!A1:J1`,
       valueInputOption: 'USER_ENTERED',
       requestBody: {
-        values: [['id', 'name', 'owner', 'phone', 'location', 'pieces', 'totalPrice', 'paidAmount', 'ledger']],
+        values: [['id', 'name', 'owner', 'phone', 'location', 'pieces', 'totalPrice', 'paidAmount', 'ledger', 'status']],
       },
     });
   }
@@ -115,7 +155,7 @@ async function getAllStores() {
   await ensureHeaderRow();
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: SPREADSHEET_ID,
-    range: `${SHEET_NAME}!A2:I`,
+    range: `${SHEET_NAME}!A2:J`,
   });
 
   const rows = res.data.values || [];
@@ -139,6 +179,7 @@ async function getAllStores() {
         totalPrice: Number(row[6]) || 0,
         paidAmount: Number(row[7]) || 0,
         ledger: parsedLedger,
+        status: (row[9] || 'ACTIVE').trim().toUpperCase(),
       };
     })
     .reverse();
@@ -156,9 +197,8 @@ function requireAuth(req, res, next) {
 }
 
 // ==========================================
-// 3. AUTH & PROFILE ROUTES
+// 3. AUTH & PAGE ROUTES
 // ==========================================
-
 app.get('/', (req, res) => {
   if (req.session.user) return res.redirect('/dashboard');
   res.redirect('/login');
@@ -168,11 +208,11 @@ app.get('/login', (req, res) => {
   if (req.session.user) return res.redirect('/dashboard');
   res.render('login', { error: null });
 });
-// Settings പേജ് തുറക്കാൻ
+
 app.get('/settings', requireAuth, (req, res) => {
   res.render('settings', { user: req.session.user });
 });
-// Login Route (Google Sheet-ലെ 'users' ടാബിൽ നിന്ന് പരിശോധിക്കുന്നു)
+
 app.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -202,12 +242,11 @@ app.get('/logout', (req, res) => {
   res.redirect('/login');
 });
 
-// കസ്റ്റമർക്ക് സ്വന്തം കടയുടെ ഹിസ്റ്ററി മാത്രം കാണാനുള്ള പേജ് (No Login Required)
 app.get('/statement/:id', async (req, res) => {
   try {
     const targetId = String(req.params.id).trim();
     const stores = await getAllStores();
-    const store = stores.find(s => String(s.id).trim() === targetId);
+    const store = stores.find(s => String(s.id).trim() === targetId && s.status !== 'DELETED');
 
     if (!store) {
       return res.status(404).send('<h2 style="text-align:center;margin-top:50px;">Store Statement Not Found!</h2>');
@@ -230,7 +269,7 @@ app.get('/dashboard', requireAuth, (req, res) => {
   res.render('dashboard', { user: req.session.user });
 });
 
-// --- NEW ROUTE 1: ADD NEW ADMIN ---
+// --- ADD NEW ADMIN ---
 app.post('/api/users', requireAuth, async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
@@ -266,7 +305,7 @@ app.post('/api/users', requireAuth, async (req, res) => {
   }
 });
 
-// --- NEW ROUTE 2: CHANGE PASSWORD ---
+// --- CHANGE PASSWORD ---
 app.post('/change-password', requireAuth, async (req, res) => {
   try {
     const { currentPassword, newPassword, confirmPassword } = req.body;
@@ -286,7 +325,6 @@ app.post('/change-password', requireAuth, async (req, res) => {
       return res.send('<script>alert("Current password is incorrect!"); window.location.href="/dashboard";</script>');
     }
 
-    // Google Sheet-ലെ D കോളത്തിൽ (Password) പുതിയ പാസ്‌വേഡ് അപ്ഡേറ്റ് ചെയ്യുന്നു
     await sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
       range: `${USERS_SHEET_NAME}!D${currentUser.rowNumber}`,
@@ -307,15 +345,16 @@ app.post('/change-password', requireAuth, async (req, res) => {
 // 4. STORES REST API ROUTES
 // ==========================================
 
-// 1. GET STORES (ഡാഷ്‌ബോർഡിൽ ACTIVE ആയവ മാത്രം, Settings-ൽ എല്ലാം)
+// 1. GET STORES
 app.get('/api/stores', requireAuth, async (req, res) => {
   try {
+    res.setHeader('Cache-Control', 'no-store');
     const includeDeleted = req.query.includeDeleted === 'true';
     const stores = await getAllStores();
     
     const filteredStores = includeDeleted 
       ? stores 
-      : stores.filter(s => s.status !== 'DELETED');
+      : stores.filter(s => String(s.status || '').trim().toUpperCase() !== 'DELETED');
 
     const enrichedStores = filteredStores.map(s => ({
       ...s,
@@ -328,7 +367,7 @@ app.get('/api/stores', requireAuth, async (req, res) => {
   }
 });
 
-// 2. ADD NEW STORE (Status 'ACTIVE' ആയി സേവ് ചെയ്യുന്നു)
+// 2. ADD NEW STORE
 app.post('/api/stores', requireAuth, async (req, res) => {
   try {
     await ensureHeaderRow();
@@ -404,6 +443,7 @@ app.post('/api/stores', requireAuth, async (req, res) => {
   }
 });
 
+// 3. ADD SUPPLY PIECES
 app.post('/api/stores/:id/supply', requireAuth, async (req, res) => {
   try {
     const stores = await getAllStores();
@@ -442,6 +482,7 @@ app.post('/api/stores/:id/supply', requireAuth, async (req, res) => {
   }
 });
 
+// 4. RECORD PAYMENT
 app.post('/api/stores/:id/payment', requireAuth, async (req, res) => {
   try {
     const stores = await getAllStores();
@@ -475,7 +516,7 @@ app.post('/api/stores/:id/payment', requireAuth, async (req, res) => {
   }
 });
 
-// 3. EDIT STORE DETAILS (PUT /api/stores/:id)
+// 5. EDIT STORE DETAILS (B: Name, C: Owner, D: Phone, E: Location)
 app.put('/api/stores/:id', requireAuth, async (req, res) => {
   try {
     const storeId = String(req.params.id);
@@ -509,7 +550,7 @@ app.put('/api/stores/:id', requireAuth, async (req, res) => {
   }
 });
 
-// 4. DELETE STORE (ഡാഷ്‌ബോർഡിൽ നിന്ന് മാറ്റുമ്പോൾ 'DELETED' ആക്കുന്നു; Settings-ൽ നിന്ന് permanent=true ആയാൽ പൂർണ്ണമായി കളയുന്നു)
+// 6. DELETE STORE
 app.delete('/api/stores/:id', requireAuth, async (req, res) => {
   try {
     const storeId = String(req.params.id);
@@ -544,47 +585,6 @@ app.delete('/api/stores/:id', requireAuth, async (req, res) => {
   } catch (error) {
     console.error('Error deleting store:', error.message);
     res.status(500).json({ error: error.message || 'Failed to delete store' });
-  }
-});
-
-// 2. Store ഡിലീറ്റ് ചെയ്യുമ്പോൾ കണക്ക് നഷ്ടപ്പെടാതെ 'DELETED' ആക്കി മാറ്റാൻ
-// (നിങ്ങളുടെ നിലവിലുള്ള app.delete('/api/stores/:id') മാറ്റി ഇത് നൽകുക)
-app.delete('/api/stores/:id', requireAuth, async (req, res) => {
-  try {
-    const storeId = String(req.params.id);
-    const permanent = req.query.permanent === 'true';
-
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId: SPREADSHEET_ID,
-      range: 'Stores!A2:K', // K കോളം Status ആണെന്ന് കരുതുന്നു (നിങ്ങളുടെ Status കോളത്തിന് അനുസരിച്ച് മാറ്റുക)
-    });
-
-    const rows = response.data.values || [];
-    const rowIndex = rows.findIndex(r => String(r[0]) === storeId);
-    if (rowIndex === -1) return res.status(404).json({ error: 'Store not found' });
-
-    const sheetRowNumber = rowIndex + 2;
-
-    if (permanent) {
-      // പൂർണ്ണമായി കളയാൻ (Settings പേജിൽ നിന്ന് മാത്രം)
-      await sheets.spreadsheets.values.clear({
-        spreadsheetId: SPREADSHEET_ID,
-        range: `Stores!A${sheetRowNumber}:K${sheetRowNumber}`,
-      });
-    } else {
-      // ഡാഷ്‌ബോർഡിൽ നിന്ന് മാത്രം മറയ്ക്കാൻ (കണക്കുകൾ നിലനിൽക്കും)
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: SPREADSHEET_ID,
-        range: `Stores!K${sheetRowNumber}`, // Status കോളം
-        valueInputOption: 'USER_ENTERED',
-        requestBody: { values: [['DELETED']] },
-      });
-    }
-
-    res.json({ message: 'Store removed' });
-  } catch (err) {
-    console.error('Delete Store Error:', err);
-    res.status(500).json({ error: 'Failed to delete store' });
   }
 });
 
