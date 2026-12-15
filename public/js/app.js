@@ -507,40 +507,54 @@ function sendWhatsApp(storeId) {
     cleanPhone = '91' + cleanPhone;
   }
 
-  // ഇന്നത്തെ തീയതിയിലെ Supply Pieces മാത്രം എടുക്കുന്നു
+  if (!cleanPhone) {
+    alert('ഈ സ്റ്റോറിന്റെ ഫോൺ നമ്പർ നൽകിയിട്ടില്ല!');
+    return;
+  }
+
+  // ഇന്നത്തെ ലോക്കൽ തീയതിയും (YYYY-MM-DD) UTC തീയതിയും എടുക്കുന്നു
   const now = new Date();
-  const tDay = now.getDate();
-  const tMonth = now.getMonth() + 1;
-  const tYear = now.getFullYear();
+  const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const utcToday = now.toISOString().split('T')[0];
+
+  const isEntryToday = (dateVal) => {
+    if (!dateVal) return false;
+    const rawDate = String(dateVal).trim();
+    // YYYY-MM-DD ഫോർമാറ്റ് നേരിട്ട് പരിശോധിക്കുന്നു
+    if (rawDate.startsWith(localToday) || rawDate.startsWith(utcToday)) {
+      return true;
+    }
+    // DD/MM/YYYY അല്ലെങ്കിൽ DD-MM-YYYY ഫോർമാറ്റ് പരിശോധിക്കുന്നു
+    const dmyMatch = rawDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmyMatch) {
+      return Number(dmyMatch[1]) === now.getDate() &&
+             Number(dmyMatch[2]) === (now.getMonth() + 1) &&
+             Number(dmyMatch[3]) === now.getFullYear();
+    }
+    return false;
+  };
 
   const todaysPieces = rawLedger.reduce((sum, item) => {
     const type = String(item.type || '').trim().toUpperCase();
-    if (!item.date || type !== 'SUPPLY') return sum;
-
-    const rawDate = String(item.date).trim();
-    let isToday = false;
-
-    const dmyMatch = rawDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-    if (dmyMatch) {
-      isToday = Number(dmyMatch[1]) === tDay && Number(dmyMatch[2]) === tMonth && Number(dmyMatch[3]) === tYear;
-    } else {
-      const parsed = new Date(rawDate);
-      if (!isNaN(parsed)) {
-        isToday = parsed.getDate() === tDay && (parsed.getMonth() + 1) === tMonth && parsed.getFullYear() === tYear;
-      }
-    }
-
-    if (isToday) {
+    if (type === 'SUPPLY' && isEntryToday(item.date)) {
       return sum + (Number(item.pieces) || 0);
     }
     return sum;
   }, 0);
 
+  const todaysPaid = rawLedger.reduce((sum, item) => {
+    const type = String(item.type || '').trim().toUpperCase();
+    if (type === 'PAYMENT' && isEntryToday(item.date)) {
+      return sum + (Number(item.amount) || 0);
+    }
+    return sum;
+  }, 0);
+
   const statementLink = `${window.location.origin}/statement/${store.id}`;
-  const shortMsg = `Hello *${store.owner}*,\nHere is the live billing statement for *${store.name}*:\n\n• Today's Supply Pieces: *${todaysPieces}*\n• Pending Balance: *₹${pendingAmount.toLocaleString('en-IN')}*\n\n• View Full History & PDF:\n${statementLink}`;
+  const shortMsg = `Hello *${store.owner}*,\nHere is the live billing statement for *${store.name}*:\n\n• Today's Supply Pieces: *${todaysPieces}*\n• Today's Paid Cash: *₹${todaysPaid.toLocaleString('en-IN')}*\n• Pending Balance: *₹${pendingAmount.toLocaleString('en-IN')}*\n\n• View Full History & PDF:\n${statementLink}`;
   
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(shortMsg)}`;
-  window.location.href = whatsappUrl;
+  window.open(whatsappUrl, '_blank');
 }
 
 // ==========================================
