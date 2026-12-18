@@ -32,7 +32,8 @@ app.use(cookieSession({
 const auth = new google.auth.GoogleAuth({
   credentials: {
     client_email: process.env.GOOGLE_CLIENT_EMAIL,
-    private_key: process.env.GOOGLE_PRIVATE_KEY ? process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n') : undefined,
+    private_key: process.env.GOOGLE_PRIVATE_KEY ? 
+    process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n') : undefined,
   },
   scopes: ['https://www.googleapis.com/auth/spreadsheets'],
 });
@@ -183,6 +184,26 @@ async function getAllStores() {
       };
     })
     .reverse();
+}
+
+// Losses tab-il ninnu ella rows-um edukkan
+async function getAllLosses() {
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: 'Losses!A2:D', // A: ID, B: Date, C: Loss Amount, D: Loss Reason
+  });
+
+  const rows = res.data.values || [];
+  return rows
+    .filter(row => row[0])
+    .map((row, index) => ({
+      rowNumber: index + 2,
+      id: row[0] || '',
+      date: row[1] || '',
+      lossAmount: Number(row[2]) || 0,
+      lossReason: row[3] || '',
+    }))
+    .reverse(); // Puthiya loss mukalil kaanikkan
 }
 
 // Auth Middleware
@@ -358,7 +379,7 @@ app.get('/api/stores', requireAuth, async (req, res) => {
 
     const enrichedStores = filteredStores.map(s => ({
       ...s,
-      pendingAmount: Math.max(0, s.totalPrice - s.paidAmount),
+      pendingAmount: Math.max(0, s.totalPrice - s.paidAmount ),
     }));
     res.json(enrichedStores);
   } catch (error) {
@@ -443,25 +464,56 @@ app.post('/api/stores', requireAuth, async (req, res) => {
   }
 });
 
+
+
+// API Route
+app.get('/api/losses', requireAuth, async (req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store');
+    const losses = await getAllLosses();
+    res.json(losses);
+  } catch (error) {
+    console.error('Error fetching losses:', error.message);
+    res.status(500).json({ error: error.message || 'Failed to load losses' });
+  }
+});
+
 // 3. ADD SUPPLY PIECES
 app.post('/api/stores/:id/supply', requireAuth, async (req, res) => {
   try {
+    const storeId = Number(req.params.id);
+    if (!Number.isFinite(storeId)) {
+      return res.status(400).json({ error: 'Invalid store ID' });
+    }
+
     const stores = await getAllStores();
-    const store = stores.find(s => s.id === Number(req.params.id));
+    const store = stores.find((s) => Number(s.id) === storeId);
     if (!store) return res.status(404).json({ error: 'Store not found' });
 
     const pieces = Number(req.body.pieces);
     const rate = Number(req.body.rate);
-    const amount = pieces * rate;
+    const pending = Number(req.body.pending ?? req.body.panding ?? 0);
 
-    store.pieces += pieces;
-    store.totalPrice += amount;
+    if (!Number.isFinite(pieces) || pieces < 0 || !Number.isFinite(rate) || rate < 0) {
+      return res.status(400).json({ error: 'Pieces and rate must be valid non-negative numbers' });
+    }
+    if (!Number.isFinite(pending) || pending < 0) {
+      return res.status(400).json({ error: 'Pending amount must be a valid non-negative number' });
+    }
+
+    const amount = pieces * rate + pending;
+
+    store.pieces = (Number(store.pieces) || 0) + pieces;
+    store.totalPrice = (Number(store.totalPrice) || 0) + amount;
+    store.ledger = Array.isArray(store.ledger) ? store.ledger : [];
+
     store.ledger.unshift({
       id: Date.now(),
       date: new Date().toISOString().split('T')[0],
       type: 'SUPPLY',
       pieces,
       rate,
+      pending,
       amount,
       note: req.body.note || 'Stock Supplied',
     });
@@ -469,9 +521,9 @@ app.post('/api/stores/:id/supply', requireAuth, async (req, res) => {
     await sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
       range: `${SHEET_NAME}!F${store.rowNumber}:I${store.rowNumber}`,
-      valueInputOption: 'USER_ENTERED',
+      valueInputOption: 'RAW',
       requestBody: {
-        values: [[store.pieces, store.totalPrice, store.paidAmount, JSON.stringify(store.ledger)]],
+        values: [[store.pieces, store.totalPrice, Number(store.paidAmount) || 0, JSON.stringify(store.ledger)]],
       },
     });
 
@@ -587,6 +639,45 @@ app.delete('/api/stores/:id', requireAuth, async (req, res) => {
     res.status(500).json({ error: error.message || 'Failed to delete store' });
   }
 });
+
+app.post('/api/loss', requireAuth, async (req, res) => {
+  try {
+    const { lossAmount, lossReason } = req.body;
+
+    // Validate inputs
+    if (!lossAmount || isNaN(lossAmount) || Number(lossAmount) <= 0) {
+      return res.status(400).json({ error: 'Please enter a valid loss amount' });
+    }
+
+    const id = 'LOSS-' + Date.now();
+    const date = new Date().toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: SPREADSHEET_ID,
+      range: 'Losses!A:D',
+      valueInputOption: 'USER_ENTERED',
+      requestBody: {
+        values: [[
+          id,
+          date,
+          Number(lossAmount),
+          lossReason ? lossReason.trim() : 'No reason specified'
+        ]]
+      }
+    });
+
+    res.json({ success: true, message: 'Loss recorded successfully' });
+  } catch (error) {
+    console.error('Error saving loss:', error);
+    res.status(500).json({ error: 'Failed to save loss' });
+  }
+});
+
 
 app.listen(PORT, () => {
   console.log(`Executive Billing System running at http://localhost:${PORT}`);

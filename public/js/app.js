@@ -154,16 +154,82 @@ function renderDashboard(stores) {
           </div>
         </div>
 
-        <div class="card-actions">
-          <button class="btn-sm" onclick="openTransactionModal(${store.id}, 'SUPPLY')">+ Add Pieces</button>
-          <button class="btn-sm" onclick="openTransactionModal(${store.id}, 'PAYMENT')">+ Record Paid</button>
-          <button class="btn-sm" onclick="viewLedger(${store.id})">View Statement</button>
-          <button class="btn-sm" style="color:#dc2626;" onclick="deleteStore(${store.id})">Delete</button>
-          
-          
-          <button class="btn-whatsapp" href="tel:${store.whatsappNumber}" onclick="sendWhatsApp(${store.id})">
-            Send Statement via WhatsApp
+     <div class="card-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <!-- Add Pieces (SUPPLY) -->
+          <button
+            class="btn-sm"
+            title="Add Pieces / Pending"
+            aria-label="Add Pieces"
+            onclick="openTransactionModal(${store.id}, 'SUPPLY')"
+            style="display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem;"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
           </button>
+
+          <!-- Record Paid (PAYMENT) -->
+          <button
+            class="btn-sm"
+            title="Record Payment"
+            aria-label="Record Payment"
+            onclick="openTransactionModal(${store.id}, 'PAYMENT')"
+            style="display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem; color: #16a34a;"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+          </button>
+
+          <!-- View Statement -->
+          <button
+            class="btn-sm"
+            title="View Statement"
+            aria-label="View Statement"
+            onclick="viewLedger(${store.id})"
+            style="display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem;"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </button>
+
+          <!-- Delete -->
+          <button
+            class="btn-sm"
+            title="Delete Store"
+            aria-label="Delete Store"
+            onclick="deleteStore(${store.id})"
+            style="display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem; color: #dc2626;"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </button>
+
+          <!-- Send Statement via WhatsApp -->
+          <button
+            class="btn-whatsapp"
+            title="Send Statement via WhatsApp"
+            aria-label="Send Statement via WhatsApp"
+            onclick="sendWhatsApp(${store.id})"
+            style="display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem; margin-left: auto;"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            </svg>
+          </button>
+        </div>
          
         </div>
       </div>
@@ -271,7 +337,7 @@ document.getElementById('transactionForm').addEventListener('submit', async (e) 
       : `/api/stores/${storeId}/payment`;
 
     const payload = type === 'SUPPLY'
-      ? { pieces: document.getElementById('txPieces').value, rate: document.getElementById('txRate').value, note }
+      ? { pieces: document.getElementById('txPieces').value, panding :document.getElementById('txpanding').value,note , rate: document.getElementById('txRate').value, note }
       : { amount: document.getElementById('txPaidAmount').value, method: document.getElementById('txMethod').value, note };
 
     const res = await fetch(endpoint, {
@@ -303,30 +369,72 @@ document.getElementById('transactionForm').addEventListener('submit', async (e) 
 // ==========================================
 // 6. VIEW FULL STORE LEDGER (Download PDF ബട്ടൺ സഹിതം)
 // ==========================================
+let currentLedgerStore = null;
+
+function normalizeDateForCompare(dateStr) {
+  if (!dateStr) return '';
+  const str = String(dateStr).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  const parts = str.split(/[\/\-]/);
+  if (parts.length === 3 && parts[2].length === 4) {
+    return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+  }
+  return str;
+}
+
 function viewLedger(storeId) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
   if (!store) return;
 
+  currentLedgerStore = store;
   document.getElementById('ledgerStoreTitle').innerText = `${store.name} - Account Statement`;
-  const ledgerList = Array.isArray(store.ledger) ? store.ledger : [];
-
-  const rows = ledgerList.map(item => `
-    <tr>
-      <td>${item.date}</td>
-      <td><strong>${item.type}</strong></td>
-      <td>${item.type === 'SUPPLY' ? `${item.pieces} pcs @ ₹${item.rate}` : item.method}</td>
-      <td>₹${(Number(item.amount) || 0).toLocaleString('en-IN')}</td>
-      <td>${item.note || ''}</td>
-    </tr>
-  `).join('');
 
   document.getElementById('ledgerContent').innerHTML = `
-    <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
-      <button class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;" onclick="downloadStatementPDF(${store.id})">
-        Download PDF Statement
+    <!-- Top Bar: Summary & Download Arrow SVG Button -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+      <small id="ledgerFilteredSummary" style="color: var(--muted); font-weight: 600;">Showing: 0 records</small>
+      <button
+        class="btn-primary"
+        style="padding: 0.5rem 1rem; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;"
+        onclick="downloadStatementPDF(${store.id})"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12"></path>
+          <path d="M7 10l5 5 5-5"></path>
+          <path d="M5 21h14"></path>
+        </svg>
+        
       </button>
     </div>
-    <div style="overflow-x: auto;">
+
+    <!-- Search & Date Filter Bar -->
+    <div class="toolbar" style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      <input
+        type="text"
+        id="ledgerSearch"
+        placeholder="Search type, note, details..."
+        onkeyup="applyLedgerFilters()"
+        style="flex: 1; min-width: 160px; padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;"
+      >
+      <input
+        type="date"
+        id="ledgerDateFrom"
+        onchange="applyLedgerFilters()"
+        title="From Date"
+        style="padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;"
+      >
+      <input
+        type="date"
+        id="ledgerDateTo"
+        onchange="applyLedgerFilters()"
+        title="To Date"
+        style="padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;"
+      >
+      <button class="btn-sm" onclick="clearLedgerFilters()" style="padding: 0.55rem 0.85rem;">Clear</button>
+    </div>
+
+    <!-- Scrollable Statement Table -->
+    <div class="table-scroll-box" style="max-height: 360px; overflow-y: auto; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px;">
       <table class="ledger-table">
         <thead>
           <tr>
@@ -337,13 +445,107 @@ function viewLedger(storeId) {
             <th>Note</th>
           </tr>
         </thead>
-        <tbody>${rows || '<tr><td colspan="5" style="text-align:center;">No transactions yet</td></tr>'}</tbody>
+        <tbody id="ledgerTableBody">
+          <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
+        </tbody>
       </table>
     </div>
   `;
+
+  applyLedgerFilters();
   openModal('ledgerModal');
 }
 
+function applyLedgerFilters() {
+  if (!currentLedgerStore) return;
+
+  const ledgerList = Array.isArray(currentLedgerStore.ledger) ? currentLedgerStore.ledger : [];
+  const search = (document.getElementById('ledgerSearch')?.value || '').toLowerCase();
+  const fromDate = document.getElementById('ledgerDateFrom')?.value || '';
+  const toDate = document.getElementById('ledgerDateTo')?.value || '';
+
+  const filtered = ledgerList.filter(item => {
+    const pieces = Number(item.pieces) || 0;
+    const isPayment = item.type === 'PAYMENT';
+    const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
+
+    const typeLabel = isPayment ? 'payment' : (isPending ? 'pending' : 'supply');
+    const detailsText = isPayment
+      ? (item.method || '')
+      : (isPending ? 'pending balance' : `${pieces} pcs @ ${item.rate}`);
+    const noteText = String(item.note || '').toLowerCase();
+
+    const matchesSearch = !search ||
+      typeLabel.includes(search) ||
+      detailsText.toLowerCase().includes(search) ||
+      noteText.includes(search);
+
+    const itemDate = normalizeDateForCompare(item.date);
+    const matchesFrom = !fromDate || (itemDate && itemDate >= fromDate);
+    const matchesTo = !toDate || (itemDate && itemDate <= toDate);
+
+    return matchesSearch && matchesFrom && matchesTo;
+  });
+
+  const tbody = document.getElementById('ledgerTableBody');
+  const summary = document.getElementById('ledgerFilteredSummary');
+
+  const totalFiltered = filtered.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+  if (summary) {
+    summary.innerText = `Showing: ${filtered.length} records | Total: ₹${totalFiltered.toLocaleString('en-IN')}`;
+  }
+
+  if (!tbody) return;
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No matching transactions found</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(item => {
+    const pieces = Number(item.pieces) || 0;
+    const isPayment = item.type === 'PAYMENT';
+    const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
+
+    // Type കോളത്തിൽ കാണിക്കേണ്ട പേരും നിറവും
+    let typeLabel = 'SUPPLY';
+    let typeColor = '#2563eb'; // Supply - നീല
+
+    if (isPayment) {
+      typeLabel = 'PAYMENT';
+      typeColor = '#16a34a'; // Payment - പച്ച
+    } else if (isPending) {
+      typeLabel = 'PENDING';
+      typeColor = '#d97706'; // Pending - ഓറഞ്ച്
+    }
+
+    // Details കോളത്തിൽ കാണിക്കേണ്ട വിവരം
+    let detailsText = '';
+    if (isPayment) {
+      detailsText = item.method || 'Payment';
+    } else if (isPending) {
+      detailsText = 'Pending Balance';
+    } else {
+      detailsText = `${pieces} pcs @ ₹${item.rate}`;
+    }
+
+    return `
+      <tr>
+        <td>${item.date}</td>
+        <td><strong style="color: ${typeColor};">${typeLabel}</strong></td>
+        <td>${detailsText}</td>
+        <td>₹${(Number(item.amount) || 0).toLocaleString('en-IN')}</td>
+        <td>${item.note || ''}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function clearLedgerFilters() {
+  document.getElementById('ledgerSearch').value = '';
+  document.getElementById('ledgerDateFrom').value = '';
+  document.getElementById('ledgerDateTo').value = '';
+  applyLedgerFilters();
+}
 // ==========================================
 // 7. FILTER ACTIVE LEDGER
 // ==========================================
@@ -384,7 +586,6 @@ function loadLogoImage(url) {
     img.src = url;
   });
 }
-
 async function downloadStatementPDF(storeId) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
   if (!store) return;
@@ -398,7 +599,7 @@ async function downloadStatementPDF(storeId) {
   doc.rect(0, 0, 210, 35, 'F');
 
   const logoImg = await loadLogoImage('/images/logo.png');
-  
+
   if (logoImg) {
     doc.addImage(logoImg, 'PNG', 14, 7, 75, 21);
     doc.setTextColor(255, 255, 255);
@@ -459,13 +660,24 @@ async function downloadStatementPDF(storeId) {
     doc.setFont('helvetica', 'bold');
     doc.text('Recent Transaction History (Since Last Clearance):', 14, doc.lastAutoTable.finalY + 12);
 
-    const tableRows = ledgerList.map(item => [
-      item.date,
-      item.type,
-      item.type === 'SUPPLY' ? `${item.pieces} pcs @ Rs.${item.rate}` : (item.method || 'Payment'),
-      `Rs. ${(Number(item.amount) || 0).toLocaleString('en-IN')}`,
-      item.note || '-'
-    ]);
+    const tableRows = ledgerList.map(item => {
+      const itemPieces = Number(item.pieces) || 0;
+      const isPayment = item.type === 'PAYMENT';
+      const isPending = item.type === 'PENDING' || (!isPayment && itemPieces === 0);
+
+      const typeLabel = isPayment ? 'PAYMENT' : (isPending ? 'PENDING' : 'SUPPLY');
+      const detailsText = isPayment
+        ? (item.method || 'Payment')
+        : (isPending ? 'Pending Balance' : `${itemPieces} pcs @ Rs.${item.rate}`);
+
+      return [
+        item.date || '',
+        typeLabel,
+        detailsText,
+        `Rs. ${(Number(item.amount) || 0).toLocaleString('en-IN')}`,
+        item.note || '-'
+      ];
+    });
 
     doc.autoTable({
       startY: doc.lastAutoTable.finalY + 16,
@@ -490,6 +702,10 @@ async function downloadStatementPDF(storeId) {
 
   const fileName = `${store.name.replace(/\s+/g, '_')}_Statement_${dateStr.replace(/\//g, '-')}.pdf`;
   doc.save(fileName);
+}
+
+function pendingAmountChange(storeid) {
+  const store =allStores.find(s=> Number(s.id) === Number(storeid))
 }
 
 // ==========================================
@@ -631,5 +847,35 @@ async function deleteStore(storeId) {
     await fetchStores();
   } catch (err) {
     console.error('Delete Error:', err);
+  }
+}
+
+function togglePendingOnly() {
+  const isPendingOnly = document.getElementById('pendingOnlyToggle').checked;
+  const piecesGroup = document.getElementById('piecesGroup');
+  const rateGroup = document.getElementById('rateGroup');
+  const pandingFields = document.getElementById('pandingFields');
+
+  const txPieces = document.getElementById('txPieces');
+  const txRate = document.getElementById('txRate');
+  const txpanding = document.getElementById('txpanding');
+
+  if (isPendingOnly) {
+    // Pieces, Rate hide ചെയ്ത് Pending മാത്രം കാണിക്കുക
+    piecesGroup.style.display = 'none';
+    rateGroup.style.display = 'none';
+    pandingFields.style.display = 'block';
+
+    // Submit ചെയ്യുമ്പോൾ NaN അല്ലെങ്കിൽ old value പോകാതിരിക്കാൻ 0 ആക്കുക
+    txPieces.value = 0;
+    txRate.value = 0;
+    if (!txpanding.value) txpanding.value = 0;
+  } else {
+    // സാധാരണ പോലെ Pieces, Rate കാണിക്കുക
+    piecesGroup.style.display = 'block';
+    rateGroup.style.display = 'block';
+    pandingFields.style.display = 'none';
+
+    txpanding.value = 0;
   }
 }

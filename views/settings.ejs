@@ -5,9 +5,51 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Settings & Reports - ExpetBill</title>
   <link rel="stylesheet" href="/css/style.css">
-<link rel="manifest" href="/manifest-admin.json">
-<meta name="theme-color" content="#0f172a">
-<link rel="apple-touch-icon" href="/images/icon-192.png">
+  <link rel="manifest" href="/manifest-admin.json">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="apple-touch-icon" href="/images/icon-192.png">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    .settings-tab {
+      flex: 1;
+      padding: 0.85rem 1rem;
+      border: none;
+      background: transparent;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: 0.2s;
+    }
+    .settings-tab:hover {
+      background: #f1f5f9;
+      color: var(--primary);
+    }
+    .settings-tab.active {
+      color: var(--primary);
+      background: #ffffff;
+      border-bottom-color: var(--primary);
+    }
+
+    /* ടേബിൾ നീണ്ടുപോകാതിരിക്കാൻ Scrollable Box */
+    .table-scroll-box {
+      max-height: 360px;
+      overflow-y: auto;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .table-scroll-box thead th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      z-index: 2;
+      box-shadow: 0 1px 0 var(--border);
+    }
+  </style>
 </head>
 <body>
 
@@ -19,30 +61,109 @@
         <h2>ExpetBill <span>Settings</span></h2>
       </div>
     </div>
-    <div class="nav-actions">
-      <a href="/dashboard" class="btn-outline-sm">← Dashboard</a>
-      <a href="/logout" class="btn-outline-sm">Logout</a>
-    </div>
+    <div class="nav-actions" style="display: flex; align-items: center; gap: 8px;">
+  <a href="/dashboard" class="btn-outline-sm" title="Dashboard" aria-label="Dashboard" style="display: inline-flex; align-items: center; justify-content: center; padding: 0.45rem;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 12H5"></path>
+      <path d="M12 19l-7-7 7-7"></path>
+    </svg>
+  </a>
+  <a href="/logout" class="btn-outline-sm" title="Logout" aria-label="Logout" style="display: inline-flex; align-items: center; justify-content: center; padding: 0.45rem;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+      <polyline points="16 17 21 12 16 7"></polyline>
+      <line x1="21" y1="12" x2="9" y2="12"></line>
+    </svg>
+  </a>
+</div>
   </nav>
 
   <div class="container">
-    
-    <!-- 1. Pack Price Setting Card -->
-    <div class="kpi-card" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-      <div>
-        <span class="kpi-label">Default Pack Price</span>
-        <p style="font-size: 0.85rem; color: var(--muted); margin-top: 4px;">
-            This price will be used as the default rate for new supply entries. You can change it anytime. 
-        </p>
+    <!-- Settings Menu Card (Tabs) -->
+    <div class="kpi-card" style="margin-bottom: 1.5rem; padding: 0; overflow: hidden;">
+      
+      <!-- Menu Tabs -->
+      <div style="display: flex; border-bottom: 1px solid var(--border); background: #f8fafc;">
+        <button
+          type="button"
+          class="settings-tab active"
+          id="tabPackPrice"
+          onclick="switchSettingsTab('packPrice')"
+        >
+          Default Pack Price
+        </button>
+        <button
+          type="button"
+          class="settings-tab"
+          id="tabRecordLoss"
+          onclick="switchSettingsTab('recordLoss')"
+        >
+          Record Loss
+        </button>
       </div>
-      <div style="display: flex; gap: 10px; align-items: center;">
-        <input type="number" id="defaultPackPrice" placeholder="EX: 150" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;">
-        <button class="btn-primary" onclick="savePackPrice()" style="padding: 0.6rem 1.2rem;">Save Price</button>
+
+      <!-- Tab Content 1: Pack Price -->
+      <div id="panelPackPrice" class="settings-panel" style="padding: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+          <div>
+            <span class="kpi-label">Default Pack Price</span>
+            <p style="font-size: 0.85rem; color: var(--muted); margin-top: 4px;">
+              This price will be used as the default rate for new supply entries. You can change it anytime.
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <input
+              type="number"
+              id="defaultPackPrice"
+              placeholder="EX: 150"
+              style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;"
+            >
+            <button class="btn-primary" onclick="savePackPrice()" style="padding: 0.6rem 1.2rem;">Save Price</button>
+          </div>
+        </div>
       </div>
+
+      <!-- Tab Content 2: Record Loss (തുടക്കത്തിൽ Hidden) -->
+      <div id="panelRecordLoss" class="settings-panel" style="padding: 1.25rem; display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+          <div>
+            <span class="kpi-label">Record Loss</span>
+            <p style="font-size: 0.85rem; color: var(--muted); margin-top: 4px;">
+              Log any damaged, expired, or lost stock along with a brief reason.
+            </p>
+          </div>
+          <div class="lossmodal" id="lossmodal" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <input
+              type="number"
+              id="lossinput"
+              placeholder="Loss Amount"
+              style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;"
+            >
+            <input
+              type="text"
+              id="lossreason"
+              placeholder="Enter Loss Reason"
+              style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 220px; font-weight: 700;"
+            >
+            <button class="btn-primary" onclick="saveloss()" style="padding: 0.6rem 1.2rem;">Save Loss</button>
+          </div>
+        </div>
+      </div>
+
     </div>
 
     <!-- 2. Overall Summary KPIs (Deleted സ്റ്റോറുകൾ ഉൾപ്പെടെയുള്ള ആകെ കണക്ക്) -->
     <h3 style="margin-bottom: 0.75rem; color: var(--primary);">Overall Business Summary (Including Deleted Stores)</h3>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Profit</span>
+        <h3 id="setTotalProfit" style="color: green;">₹0</h3>
+      </div>
+      <div class="kpi-card" onclick="toggleLossHistory()" style="cursor: pointer;" title="Click to view Loss History">
+        <span class="kpi-label">Total Loss (Click to view)</span>
+        <h3 id="setTotalLoss" style="color: orange;">₹0</h3>
+      </div>
+    </div>
     <div class="kpi-grid">
       <div class="kpi-card">
         <span class="kpi-label">Total Supplied Pieces</span>
@@ -54,10 +175,10 @@
       </div>
       <div class="kpi-card success">
         <span class="kpi-label">Total Received</span>
-        <h3 id="setTotalPaid">₹0</h3>
+        <h3 id="setTotalPaid" style="color: rgb(0, 128, 255);">₹0</h3>
       </div>
       <div class="kpi-card danger">
-        <span class="kpi-label">Total Pending </span>
+        <span class="kpi-label">Total Pending</span>
         <h3 id="setTotalPending">₹0</h3>
       </div>
     </div>
@@ -68,13 +189,13 @@
         <input type="text" id="settingsSearch" placeholder="Search store, owner, location..." onkeyup="renderSettingsTable()">
         <select id="statusFilter" onchange="renderSettingsTable()" style="padding: 0.7rem; border: 1px solid var(--border); border-radius: 8px; font-weight: 600;">
           <option value="ALL">All Stores</option>
-          <option value="PENDING">Pending Only </option>
-          <option value="CLEARED">Cleared Only </option>
-          <option value="DELETED">Deleted Stores </option>
+          <option value="PENDING">Pending Only</option>
+          <option value="CLEARED">Cleared Only</option>
+          <option value="DELETED">Deleted Stores</option>
         </select>
       </div>
 
-      <div style="overflow-x: auto;">
+      <div class="table-scroll-box">
         <table class="ledger-table">
           <thead>
             <tr>
@@ -90,6 +211,58 @@
           </thead>
           <tbody id="settingsStoreBody">
             <tr><td colspan="8" style="text-align:center;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Loss History Table (തുടക്കത്തിൽ Hidden + Search & Date Filter) -->
+    <div class="kpi-card" id="lossHistoryCard" style="margin-top: 1.5rem; display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 style="margin: 0; color: var(--primary);">Loss History</h3>
+          <small id="filteredLossSummary" style="color: var(--muted); font-weight: 600;">Showing: 0 records | Total: ₹0</small>
+        </div>
+        <button class="btn-sm" onclick="toggleLossHistory()">Close</button>
+      </div>
+
+      <!-- Loss Search & Date Filter Bar -->
+      <div class="toolbar" style="margin-bottom: 1rem; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <input
+          type="text"
+          id="lossSearch"
+          placeholder="Search loss reason..."
+          onkeyup="applyLossFilters()"
+          style="flex: 1; min-width: 180px; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;"
+        >
+        <input
+          type="date"
+          id="lossDateFrom"
+          onchange="applyLossFilters()"
+          title="From Date"
+          style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;"
+        >
+        <input
+          type="date"
+          id="lossDateTo"
+          onchange="applyLossFilters()"
+          title="To Date"
+          style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;"
+        >
+        <button class="btn-sm" onclick="clearLossFilters()" style="padding: 0.6rem 0.9rem;">Clear</button>
+      </div>
+
+      <div class="table-scroll-box">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody id="lossHistoryBody">
+            <tr><td colspan="3" style="text-align:center;">Loading...</td></tr>
           </tbody>
         </table>
       </div>
@@ -129,11 +302,24 @@
     </div>
   </div>
 
+  <!-- Ledger Statement Modal -->
+  <div id="ledgerModal" class="modal">
+    <div class="modal-content" style="max-width: 720px; width: 95%;">
+      <div class="modal-header">
+        <h3 id="ledgerStoreTitle">Account Statement</h3>
+        <button class="close-btn" onclick="closeModal('ledgerModal')">×</button>
+      </div>
+      <div id="ledgerContent">
+        Loading...
+      </div>
+    </div>
+  </div>
+
   <script>
     let allStoresData = [];
+    let allLossesData = [];
 
     document.addEventListener('DOMContentLoaded', () => {
-      // സേവ് ചെയ്ത Pack Price ലോഡ് ചെയ്യുന്നു
       const savedPrice = localStorage.getItem('defaultPackPrice') || '';
       document.getElementById('defaultPackPrice').value = savedPrice;
       loadSettingsData();
@@ -147,22 +333,33 @@
 
     async function loadSettingsData() {
       try {
-        const res = await fetch('/api/stores?includeDeleted=true');
-        const data = await res.json();
-        allStoresData = Array.isArray(data) ? data : [];
+        const [storesRes, lossesRes] = await Promise.all([
+          fetch('/api/stores?includeDeleted=true'),
+          fetch('/api/losses')
+        ]);
 
-        // Deleted ഉൾപ്പെടെയുള്ള മൊത്തം കണക്കുകൾ
+        const storesData = await storesRes.json();
+        const lossesData = await lossesRes.json();
+
+        allStoresData = Array.isArray(storesData) ? storesData : [];
+        allLossesData = Array.isArray(lossesData) ? lossesData : [];
+
         const totalPieces = allStoresData.reduce((s, x) => s + (Number(x.pieces) || 0), 0);
         const totalBilled = allStoresData.reduce((s, x) => s + (Number(x.totalPrice) || 0), 0);
         const totalPaid = allStoresData.reduce((s, x) => s + (Number(x.paidAmount) || 0), 0);
         const totalPending = allStoresData.reduce((s, x) => s + (Number(x.pendingAmount) || 0), 0);
+        const totalLoss = allLossesData.reduce((s, x) => s + (Number(x.lossAmount || x.amount) || 0), 0);
+        const totalProfit = totalPaid - totalLoss;
 
+        document.getElementById('setTotalProfit').innerText = `₹${totalProfit.toLocaleString('en-IN')}`;
+        document.getElementById('setTotalLoss').innerText = `₹${totalLoss.toLocaleString('en-IN')}`;
         document.getElementById('setTotalPieces').innerText = `${totalPieces} pcs`;
         document.getElementById('setTotalBilled').innerText = `₹${totalBilled.toLocaleString('en-IN')}`;
         document.getElementById('setTotalPaid').innerText = `₹${totalPaid.toLocaleString('en-IN')}`;
         document.getElementById('setTotalPending').innerText = `₹${totalPending.toLocaleString('en-IN')}`;
 
         renderSettingsTable();
+        applyLossFilters();
       } catch (err) {
         console.error(err);
       }
@@ -173,8 +370,8 @@
       const filter = document.getElementById('statusFilter').value;
 
       const filtered = allStoresData.filter(s => {
-        const matchesSearch = s.name.toLowerCase().includes(search) ||
-                              s.owner.toLowerCase().includes(search) ||
+        const matchesSearch = (s.name || '').toLowerCase().includes(search) ||
+                              (s.owner || '').toLowerCase().includes(search) ||
                               (s.location || '').toLowerCase().includes(search);
         if (!matchesSearch) return false;
 
@@ -182,7 +379,7 @@
         const pending = Number(s.pendingAmount) || 0;
 
         if (filter === 'DELETED') return isDeleted;
-        if (isDeleted) return false; // മറ്റു ഫിൽട്ടറുകളിൽ Deleted കാണിക്കേണ്ടതില്ല
+        if (isDeleted) return false;
         if (filter === 'PENDING') return pending > 0;
         if (filter === 'CLEARED') return pending <= 0;
         return true;
@@ -202,7 +399,9 @@
 
         return `
           <tr>
-            <td><strong>${s.name}</strong></td>
+            <td onclick="viewLedger(${s.id})" style="cursor:pointer;">
+              <strong>${s.name}</strong>
+            </td>
             <td>${s.owner}<br><small style="color:var(--muted);">${s.phone}</small></td>
             <td>${s.location || '-'}</td>
             <td>₹${(Number(s.totalPrice) || 0).toLocaleString('en-IN')}</td>
@@ -226,7 +425,6 @@
       document.getElementById('editStoreOwner').value = store.owner;
       document.getElementById('editStorePhone').value = store.phone;
       document.getElementById('editStoreLocation').value = store.location || '';
-    
       document.getElementById('editStoreModal').classList.add('active');
     }
 
@@ -242,7 +440,6 @@
         owner: document.getElementById('editStoreOwner').value,
         phone: document.getElementById('editStorePhone').value,
         location: document.getElementById('editStoreLocation').value
-        
       };
 
       const res = await fetch(`/api/stores/${id}`, {
@@ -263,6 +460,341 @@
       if (!confirm('Are you sure you want to permanently delete this? All associated records will also be lost!')) return;
       const res = await fetch(`/api/stores/${id}?permanent=true`, { method: 'DELETE' });
       if (res.ok) loadSettingsData();
+    }
+
+    async function saveloss() {
+      const lossAmount = document.getElementById('lossinput').value;
+      const lossReason = document.getElementById('lossreason').value;
+
+      if (!lossAmount || !lossReason) {
+        alert('Please enter both loss amount and reason.');
+        return;
+      }
+
+      const res = await fetch('/api/loss', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lossAmount, lossReason })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        alert('Loss recorded successfully.');
+        document.getElementById('lossinput').value = '';
+        document.getElementById('lossreason').value = '';
+        loadSettingsData();
+      } else {
+        alert('Failed to record loss: ' + (data.error || 'Server error'));
+      }
+    }
+let currentLedgerStore = null;
+
+    function viewLedger(storeId) {
+      const list = typeof allStoresData !== 'undefined' ? allStoresData : allStores;
+      const store = list.find(s => Number(s.id) === Number(storeId));
+      if (!store) return;
+
+      currentLedgerStore = store;
+      document.getElementById('ledgerStoreTitle').innerText = `${store.name} - Account Statement`;
+
+      document.getElementById('ledgerContent').innerHTML = `
+        <!-- Top Bar: Summary & SVG Download Button -->
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+          <small id="ledgerFilteredSummary" style="color: var(--muted); font-weight: 600;">Showing: 0 records</small>
+          <button
+            class="btn-primary"
+            style="padding: 0.5rem 1rem; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;"
+            onclick="downloadStatementPDF(${store.id})"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            
+          </button>
+        </div>
+
+        <!-- Search & Date Filter Bar (Loss History-യിലേത് പോലെ) -->
+        <div class="toolbar" style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <input
+            type="text"
+            id="ledgerSearch"
+            placeholder="Search type, note, details..."
+            onkeyup="applyLedgerFilters()"
+            style="flex: 1; min-width: 160px; padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;"
+          >
+          <input
+            type="date"
+            id="ledgerDateFrom"
+            onchange="applyLedgerFilters()"
+            title="From Date"
+            style="padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;"
+          >
+          <input
+            type="date"
+            id="ledgerDateTo"
+            onchange="applyLedgerFilters()"
+            title="To Date"
+            style="padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;"
+          >
+          <button class="btn-sm" onclick="clearLedgerFilters()" style="padding: 0.55rem 0.85rem;">Clear</button>
+        </div>
+
+        <!-- Scrollable Statement Table -->
+        <div class="table-scroll-box">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Details</th>
+                <th>Amount</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody">
+              <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      applyLedgerFilters();
+      openModal('ledgerModal');
+    }
+
+    function applyLedgerFilters() {
+      if (!currentLedgerStore) return;
+
+      const ledgerList = Array.isArray(currentLedgerStore.ledger) ? currentLedgerStore.ledger : [];
+      const search = (document.getElementById('ledgerSearch')?.value || '').toLowerCase();
+      const fromDate = document.getElementById('ledgerDateFrom')?.value || '';
+      const toDate = document.getElementById('ledgerDateTo')?.value || '';
+
+      const filtered = ledgerList.filter(item => {
+        const pieces = Number(item.pieces) || 0;
+        const isPayment = item.type === 'PAYMENT';
+        const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
+        const typeLabel = isPayment ? 'payment' : (isPending ? 'pending' : 'supply');
+        const detailsText = isPayment ? (item.method || '') : (isPending ? 'pending balance' : `${pieces} pcs @ ${item.rate}`);
+        const noteText = String(item.note || '').toLowerCase();
+
+        const matchesSearch = !search ||
+          typeLabel.includes(search) ||
+          detailsText.toLowerCase().includes(search) ||
+          noteText.includes(search);
+
+        const itemDate = normalizeDateForCompare(item.date);
+        const matchesFrom = !fromDate || (itemDate && itemDate >= fromDate);
+        const matchesTo = !toDate || (itemDate && itemDate <= toDate);
+
+        return matchesSearch && matchesFrom && matchesTo;
+      });
+
+      const tbody = document.getElementById('ledgerTableBody');
+      const summary = document.getElementById('ledgerFilteredSummary');
+
+      const totalFiltered = filtered.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      if (summary) {
+        summary.innerText = `Showing: ${filtered.length} records | Total: ₹${totalFiltered.toLocaleString('en-IN')}`;
+      }
+
+      if (!tbody) return;
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No matching transactions found</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const pieces = Number(item.pieces) || 0;
+        const isPayment = item.type === 'PAYMENT';
+        const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
+
+        let typeLabel = 'SUPPLY';
+        let typeColor = '#2563eb';
+        if (isPayment) {
+          typeLabel = 'PAYMENT';
+          typeColor = '#16a34a';
+        } else if (isPending) {
+          typeLabel = 'PENDING';
+          typeColor = '#d97706';
+        }
+
+        let detailsText = '';
+        if (isPayment) {
+          detailsText = item.method || 'Payment';
+        } else if (isPending) {
+          detailsText = 'Pending Balance';
+        } else {
+          detailsText = `${pieces} pcs @ ₹${item.rate}`;
+        }
+
+        return `
+          <tr>
+            <td>${item.date}</td>
+            <td><strong style="color: ${typeColor};">${typeLabel}</strong></td>
+            <td>${detailsText}</td>
+            <td>₹${(Number(item.amount) || 0).toLocaleString('en-IN')}</td>
+            <td>${item.note || ''}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function clearLedgerFilters() {
+      document.getElementById('ledgerSearch').value = '';
+      document.getElementById('ledgerDateFrom').value = '';
+      document.getElementById('ledgerDateTo').value = '';
+      applyLedgerFilters();
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
+    }
+
+    function downloadStatementPDF(storeId) {
+      const list = typeof allStoresData !== 'undefined' ? allStoresData : allStores;
+      const store = list.find(s => Number(s.id) === Number(storeId));
+      if (!store) return;
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFontSize(16);
+      doc.text(`${store.name} - Account Statement`, 14, 18);
+
+      doc.setFontSize(10);
+      doc.text(`Owner: ${store.owner || '-'} | Phone: ${store.phone || '-'}`, 14, 25);
+      doc.text(`Location: ${store.location || '-'}`, 14, 31);
+
+      const pending = Number(store.pendingAmount) || 0;
+      doc.text(
+        `Total: Rs.${(Number(store.totalPrice) || 0).toLocaleString('en-IN')}  |  Paid: Rs.${(Number(store.paidAmount) || 0).toLocaleString('en-IN')}  |  Pending: Rs.${pending.toLocaleString('en-IN')}`,
+        14,
+        38
+      );
+
+      const ledgerList = Array.isArray(store.ledger) ? store.ledger : [];
+      const tableRows = ledgerList.map(item => {
+        const pieces = Number(item.pieces) || 0;
+        const isPayment = item.type === 'PAYMENT';
+        const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
+
+        const typeLabel = isPayment ? 'PAYMENT' : (isPending ? 'PENDING' : 'SUPPLY');
+        const detailsText = isPayment
+          ? (item.method || 'Payment')
+          : (isPending ? 'Pending Balance' : `${pieces} pcs @ Rs.${item.rate}`);
+
+        return [
+          item.date || '',
+          typeLabel,
+          detailsText,
+          `Rs.${(Number(item.amount) || 0).toLocaleString('en-IN')}`,
+          item.note || ''
+        ];
+      });
+
+      doc.autoTable({
+        startY: 44,
+        head: [['Date', 'Type', 'Details', 'Amount', 'Note']],
+        body: tableRows.length ? tableRows : [['-', '-', 'No transactions yet', '-', '-']],
+        theme: 'grid',
+        headStyles: { fillColor: [15, 23, 42] },
+      });
+
+      const safeName = String(store.name || 'store').replace(/\s+/g, '_');
+      doc.save(`${safeName}_statement.pdf`);
+    }
+
+    // Loss Search & Date Filter
+    function normalizeDateForCompare(dateStr) {
+      if (!dateStr) return '';
+      const str = String(dateStr).trim();
+      // YYYY-MM-DD ആണെങ്കിൽ അങ്ങനെ തന്നെ
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      // DD/MM/YYYY അല്ലെങ്കിൽ DD-MM-YYYY format ആണെങ്കിൽ YYYY-MM-DD ആക്കി മാറ്റുന്നു
+      const parts = str.split(/[\/\-]/);
+      if (parts.length === 3 && parts[2].length === 4) {
+        return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+      }
+      return str;
+    }
+
+    function applyLossFilters() {
+      const search = (document.getElementById('lossSearch')?.value || '').toLowerCase();
+      const fromDate = document.getElementById('lossDateFrom')?.value || '';
+      const toDate = document.getElementById('lossDateTo')?.value || '';
+
+      const filtered = allLossesData.filter(item => {
+        const reason = String(item.lossReason || item.reason || '').toLowerCase();
+        const matchesSearch = !search || reason.includes(search);
+
+        const itemDate = normalizeDateForCompare(item.date);
+        const matchesFrom = !fromDate || (itemDate && itemDate >= fromDate);
+        const matchesTo = !toDate || (itemDate && itemDate <= toDate);
+
+        return matchesSearch && matchesFrom && matchesTo;
+      });
+
+      renderLossHistory(filtered);
+    }
+
+    function clearLossFilters() {
+      document.getElementById('lossSearch').value = '';
+      document.getElementById('lossDateFrom').value = '';
+      document.getElementById('lossDateTo').value = '';
+      applyLossFilters();
+    }
+
+    function renderLossHistory(losses) {
+      const tbody = document.getElementById('lossHistoryBody');
+      const summary = document.getElementById('filteredLossSummary');
+      if (!tbody) return;
+
+      const totalFiltered = Array.isArray(losses)
+        ? losses.reduce((s, x) => s + (Number(x.lossAmount || x.amount) || 0), 0)
+        : 0;
+
+      if (summary) {
+        summary.innerText = `Showing: ${Array.isArray(losses) ? losses.length : 0} records | Total: ₹${totalFiltered.toLocaleString('en-IN')}`;
+      }
+
+      if (!Array.isArray(losses) || losses.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">No matching loss records found</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = losses.map(item => `
+        <tr>
+          <td>${item.date || '-'}</td>
+          <td style="color: var(--danger); font-weight: 600;">₹${(Number(item.lossAmount || item.amount) || 0).toLocaleString('en-IN')}</td>
+          <td>${item.lossReason || item.reason || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function toggleLossHistory() {
+      const card = document.getElementById('lossHistoryCard');
+      if (!card) return;
+
+      if (card.style.display === 'none' || card.style.display === '') {
+        card.style.display = 'block';
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        card.style.display = 'none';
+      }
+    }
+
+    function switchSettingsTab(tab) {
+      const isPack = tab === 'packPrice';
+
+      document.getElementById('panelPackPrice').style.display = isPack ? 'block' : 'none';
+      document.getElementById('panelRecordLoss').style.display = isPack ? 'none' : 'block';
+
+      document.getElementById('tabPackPrice').classList.toggle('active', isPack);
+      document.getElementById('tabRecordLoss').classList.toggle('active', !isPack);
     }
   </script>
 </body>

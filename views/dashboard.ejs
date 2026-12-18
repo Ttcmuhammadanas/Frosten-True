@@ -233,27 +233,40 @@
       </form>
     </div>
   </div>
-
-  <!-- MODAL 2: Add Supply / Payment Entry -->
+<!-- MODAL 2: Add Supply / Payment Entry -->
   <div id="transactionModal" class="modal" onclick="if(event.target === this) closeModal('transactionModal')">
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="txModalTitle">Update Store Entry</h3>
         <button class="close-btn" onclick="closeModal('transactionModal')">×</button>
       </div>
+
       <form id="transactionForm">
         <input type="hidden" id="txStoreId">
         <input type="hidden" id="txType">
 
+        <!-- Supply Fields (PAYMENT തുറക്കുമ്പോൾ ഇതും ഇതിനകത്തെ Switch-ഉം തനിയെ ഒളിക്കും) -->
         <div id="supplyFields">
+          <div id="pendingToggleWrap" style="display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-bottom:12px;">
+            <span style="font-size:12px; font-weight:600;">Pending Only</span>
+            <label class="switch">
+              <input type="checkbox" id="pendingOnlyToggle" onchange="togglePendingOnly()">
+              <span class="slider"></span>
+            </label>
+          </div>
+
           <div class="form-row">
-            <div class="form-group">
+            <div class="form-group" id="piecesGroup">
               <label>New Pieces Supplied *</label>
-              <input type="number" id="txPieces" min="1" value="10">
+              <input type="number" id="txPieces" min="0" value="10">
             </div>
-            <div class="form-group">
+            <div class="form-group" id="rateGroup">
               <label>Price per Piece (₹) *</label>
-              <input type="number" id="txRate" min="1" value="500">
+              <input type="number" id="txRate" min="0" value="500">
+            </div>
+            <div class="form-group" id="pandingFields" style="display:none;">
+              <label for="txpanding">Pending Amount (₹) *</label>
+              <input type="number" id="txpanding" min="0" value="0">
             </div>
           </div>
         </div>
