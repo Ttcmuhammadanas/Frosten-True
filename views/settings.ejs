@@ -12,6 +12,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
   <style>
+    /* =========================================
+       1. TABS & SCROLLABLE TABLES (Original Theme)
+       ========================================= */
     .settings-tab {
       flex: 1;
       padding: 0.85rem 1rem;
@@ -34,13 +37,13 @@
       border-bottom-color: var(--primary);
     }
 
-    /* ടേബിൾ നീണ്ടുപോകാതിരിക്കാൻ Scrollable Box */
     .table-scroll-box {
       max-height: 360px;
       overflow-y: auto;
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
+      -webkit-overflow-scrolling: touch;
     }
     .table-scroll-box thead th {
       position: sticky;
@@ -49,11 +52,164 @@
       z-index: 2;
       box-shadow: 0 1px 0 var(--border);
     }
+
+    /* Stores Table Column Sizes */
+    .stores-table {
+      width: 100%;
+      table-layout: auto;
+    }
+    .stores-table th:nth-child(1), .stores-table td:nth-child(1) { min-width: 120px; }
+    .stores-table th:nth-child(2), .stores-table td:nth-child(2) { min-width: 115px; }
+    .stores-table th:nth-child(3), .stores-table td:nth-child(3) { min-width: 85px; }
+    .stores-table th:nth-child(4), .stores-table td:nth-child(4) { width: 80px; text-align: right; }
+    .stores-table th:nth-child(5), .stores-table td:nth-child(5) { width: 80px; text-align: right; }
+    .stores-table th:nth-child(6), .stores-table td:nth-child(6) { width: 80px; text-align: right; }
+    .stores-table th:nth-child(7), .stores-table td:nth-child(7) { width: 80px; text-align: center; }
+    .stores-table th:nth-child(8), .stores-table td:nth-child(8) { width: 85px; text-align: center; }
+
+    /* Toolbar Filter Helpers */
+    .stores-toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .stores-toolbar input {
+      flex: 1;
+      min-width: 0;
+    }
+    .stores-toolbar select {
+      flex: 0 0 140px;
+      padding: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .date-filter-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .date-filter-row input[type="date"] {
+      padding: 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    /* =========================================
+       2. MOBILE RESPONSIVE (Keeping Original Theme)
+       ========================================= */
+    @media (max-width: 768px) {
+      .container {
+        padding: 0.75rem;
+        margin: 0.5rem auto;
+      }
+
+      /* KPI Grid - 2 columns on phone */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.65rem;
+      }
+      .kpi-card {
+        padding: 0.85rem;
+      }
+      .kpi-card h3 {
+        font-size: 1.15rem;
+        margin-top: 4px;
+        word-break: break-word;
+      }
+      .kpi-label {
+        font-size: 0.72rem;
+      }
+
+      /* Settings Tabs & Inputs */
+      .settings-tab {
+        padding: 0.7rem 0.5rem;
+        font-size: 0.8rem;
+      }
+      .settings-panel {
+        padding: 1rem !important;
+      }
+      .settings-panel input,
+      .settings-panel button,
+      #lossmodal input,
+      #lossmodal button {
+        width: 100% !important;
+        box-sizing: border-box;
+      }
+
+      /* Search + All Stores side by side on phone */
+      .stores-toolbar {
+        display: grid !important;
+        grid-template-columns: 1fr 122px;
+        gap: 6px !important;
+      }
+      .stores-toolbar select {
+        width: 100% !important;
+        font-size: 0.78rem;
+        padding: 0.55rem 0.35rem;
+      }
+
+      /* Loss / Profit / Ledger Filters */
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 8px !important;
+      }
+      .toolbar input[type="text"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box;
+      }
+      .date-filter-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        width: 100%;
+        gap: 6px;
+      }
+      .date-filter-row input[type="date"] {
+        width: 100% !important;
+        min-width: 0;
+        font-size: 0.75rem;
+        padding: 0.45rem 0.3rem;
+        box-sizing: border-box;
+      }
+
+      /* Tables */
+      .table-scroll-box {
+        max-height: 320px;
+      }
+      .ledger-table {
+        font-size: 0.8rem;
+        min-width: 500px;
+      }
+      .ledger-table th,
+      .ledger-table td {
+        padding: 0.55rem 0.45rem;
+        white-space: nowrap;
+      }
+
+      /* Modals */
+      .modal-content {
+        width: 96% !important;
+        max-width: 96% !important;
+        max-height: 92vh;
+        overflow-y: auto;
+        padding: 1rem;
+        box-sizing: border-box;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+      }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Navbar -->
+  <!-- ================= NAVBAR ================= -->
   <nav class="navbar">
     <div class="nav-brand">
       <img src="/images/logo.png" alt="Logo" class="logo-img">
@@ -62,47 +218,37 @@
       </div>
     </div>
     <div class="nav-actions" style="display: flex; align-items: center; gap: 8px;">
-  <a href="/dashboard" class="btn-outline-sm" title="Dashboard" aria-label="Dashboard" style="display: inline-flex; align-items: center; justify-content: center; padding: 0.45rem;">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M19 12H5"></path>
-      <path d="M12 19l-7-7 7-7"></path>
-    </svg>
-  </a>
-  <a href="/logout" class="btn-outline-sm" title="Logout" aria-label="Logout" style="display: inline-flex; align-items: center; justify-content: center; padding: 0.45rem;">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-      <polyline points="16 17 21 12 16 7"></polyline>
-      <line x1="21" y1="12" x2="9" y2="12"></line>
-    </svg>
-  </a>
-</div>
+      <a href="/dashboard" class="btn-outline-sm" title="Dashboard" aria-label="Dashboard" style="display: inline-flex; align-items: center; justify-content: center; padding: 0.45rem;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5"></path>
+          <path d="M12 19l-7-7 7-7"></path>
+        </svg>
+      </a>
+      <a href="/logout" class="btn-outline-sm" title="Logout" aria-label="Logout" style="display: inline-flex; align-items: center; justify-content: center; padding: 0.45rem;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+      </a>
+    </div>
   </nav>
 
+  <!-- ================= MAIN CONTAINER ================= -->
   <div class="container">
-    <!-- Settings Menu Card (Tabs) -->
+
+    <!-- 1. SETTINGS MENU CARD (Tabs) -->
     <div class="kpi-card" style="margin-bottom: 1.5rem; padding: 0; overflow: hidden;">
-      
-      <!-- Menu Tabs -->
       <div style="display: flex; border-bottom: 1px solid var(--border); background: #f8fafc;">
-        <button
-          type="button"
-          class="settings-tab active"
-          id="tabPackPrice"
-          onclick="switchSettingsTab('packPrice')"
-        >
+        <button type="button" class="settings-tab active" id="tabPackPrice" onclick="switchSettingsTab('packPrice')">
           Default Pack Price
         </button>
-        <button
-          type="button"
-          class="settings-tab"
-          id="tabRecordLoss"
-          onclick="switchSettingsTab('recordLoss')"
-        >
+        <button type="button" class="settings-tab" id="tabRecordLoss" onclick="switchSettingsTab('recordLoss')">
           Record Loss
         </button>
       </div>
 
-      <!-- Tab Content 1: Pack Price -->
+      <!-- Tab 1: Default Pack Price -->
       <div id="panelPackPrice" class="settings-panel" style="padding: 1.25rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
           <div>
@@ -112,18 +258,13 @@
             </p>
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <input
-              type="number"
-              id="defaultPackPrice"
-              placeholder="EX: 150"
-              style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;"
-            >
+            <input type="number" id="defaultPackPrice" placeholder="EX: 150" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;">
             <button class="btn-primary" onclick="savePackPrice()" style="padding: 0.6rem 1.2rem;">Save Price</button>
           </div>
         </div>
       </div>
 
-      <!-- Tab Content 2: Record Loss (തുടക്കത്തിൽ Hidden) -->
+      <!-- Tab 2: Record Loss -->
       <div id="panelRecordLoss" class="settings-panel" style="padding: 1.25rem; display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
           <div>
@@ -133,29 +274,18 @@
             </p>
           </div>
           <div class="lossmodal" id="lossmodal" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <input
-              type="number"
-              id="lossinput"
-              placeholder="Loss Amount"
-              style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;"
-            >
-            <input
-              type="text"
-              id="lossreason"
-              placeholder="Enter Loss Reason"
-              style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 220px; font-weight: 700;"
-            >
+            <input type="number" id="lossinput" placeholder="Loss Amount" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;">
+            <input type="text" id="lossreason" placeholder="Enter Loss Reason" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 220px; font-weight: 700;">
             <button class="btn-primary" onclick="saveloss()" style="padding: 0.6rem 1.2rem;">Save Loss</button>
           </div>
         </div>
       </div>
-
     </div>
 
-    <!-- 2. Overall Summary KPIs (Deleted സ്റ്റോറുകൾ ഉൾപ്പെടെയുള്ള ആകെ കണക്ക്) -->
+    <!-- 2. OVERALL SUMMARY KPIs -->
     <h3 style="margin-bottom: 0.75rem; color: var(--primary);">Overall Business Summary (Including Deleted Stores)</h3>
     <div class="kpi-grid">
-      <div class="kpi-card">
+      <div class="kpi-card" onclick="toggleprofitHistory()" style="cursor: pointer;" title="Click to view Profit History">
         <span class="kpi-label">Total Profit</span>
         <h3 id="setTotalProfit" style="color: green;">₹0</h3>
       </div>
@@ -183,11 +313,11 @@
       </div>
     </div>
 
-    <!-- 3. Filter & Store Management Table -->
+    <!-- 3. FILTER & STORE MANAGEMENT TABLE -->
     <div class="kpi-card">
-      <div class="toolbar" style="margin-bottom: 1rem;">
+      <div class="toolbar stores-toolbar">
         <input type="text" id="settingsSearch" placeholder="Search store, owner, location..." onkeyup="renderSettingsTable()">
-        <select id="statusFilter" onchange="renderSettingsTable()" style="padding: 0.7rem; border: 1px solid var(--border); border-radius: 8px; font-weight: 600;">
+        <select id="statusFilter" onchange="renderSettingsTable()">
           <option value="ALL">All Stores</option>
           <option value="PENDING">Pending Only</option>
           <option value="CLEARED">Cleared Only</option>
@@ -196,7 +326,7 @@
       </div>
 
       <div class="table-scroll-box">
-        <table class="ledger-table">
+        <table class="ledger-table stores-table">
           <thead>
             <tr>
               <th>Store Name</th>
@@ -216,7 +346,7 @@
       </div>
     </div>
 
-    <!-- Loss History Table (തുടക്കത്തിൽ Hidden + Search & Date Filter) -->
+    <!-- 4. LOSS HISTORY TABLE -->
     <div class="kpi-card" id="lossHistoryCard" style="margin-top: 1.5rem; display: none;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 10px;">
         <div>
@@ -226,30 +356,13 @@
         <button class="btn-sm" onclick="toggleLossHistory()">Close</button>
       </div>
 
-      <!-- Loss Search & Date Filter Bar -->
       <div class="toolbar" style="margin-bottom: 1rem; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-        <input
-          type="text"
-          id="lossSearch"
-          placeholder="Search loss reason..."
-          onkeyup="applyLossFilters()"
-          style="flex: 1; min-width: 180px; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;"
-        >
-        <input
-          type="date"
-          id="lossDateFrom"
-          onchange="applyLossFilters()"
-          title="From Date"
-          style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;"
-        >
-        <input
-          type="date"
-          id="lossDateTo"
-          onchange="applyLossFilters()"
-          title="To Date"
-          style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;"
-        >
-        <button class="btn-sm" onclick="clearLossFilters()" style="padding: 0.6rem 0.9rem;">Clear</button>
+        <input type="text" id="lossSearch" placeholder="Search loss reason..." onkeyup="applyLossFilters()" style="flex: 1; min-width: 180px; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;">
+        <div class="date-filter-row">
+          <input type="date" id="lossDateFrom" onchange="applyLossFilters()" title="From Date">
+          <input type="date" id="lossDateTo" onchange="applyLossFilters()" title="To Date">
+          <button class="btn-sm" onclick="clearLossFilters()" style="padding: 0.55rem 0.85rem;">Clear</button>
+        </div>
       </div>
 
       <div class="table-scroll-box">
@@ -259,16 +372,56 @@
               <th>Date</th>
               <th>Amount</th>
               <th>Reason</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody id="lossHistoryBody">
-            <tr><td colspan="3" style="text-align:center;">Loading...</td></tr>
+            <tr><td colspan="4" style="text-align:center;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 5. PROFIT HISTORY TABLE -->
+    <div class="kpi-card" id="profitHistoryCard" style="margin-top: 1.5rem; display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 style="margin: 0; color: green;">Profit History (Payments - Loss)</h3>
+          <small id="filteredProfitSummary" style="color: var(--muted); font-weight: 600;">Showing: 0 records | Net Profit: ₹0</small>
+        </div>
+        <button class="btn-sm" onclick="toggleprofitHistory()">Close</button>
+      </div>
+
+      <div class="toolbar" style="margin-bottom: 1rem; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <input type="text" id="profitSearch" placeholder="Search store name, note..." onkeyup="applyProfitFilters()" style="flex: 1; min-width: 180px; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;">
+        <div class="date-filter-row">
+          <input type="date" id="profitDateFrom" onchange="applyProfitFilters()" title="From Date">
+          <input type="date" id="profitDateTo" onchange="applyProfitFilters()" title="To Date">
+          <button class="btn-sm" onclick="clearProfitFilters()" style="padding: 0.55rem 0.85rem;">Clear</button>
+        </div>
+      </div>
+
+      <div class="table-scroll-box">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Store / Details</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="profitHistoryBody">
+            <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
   </div>
+
+  <!-- ================= MODALS ================= -->
 
   <!-- Edit Store Modal -->
   <div id="editStoreModal" class="modal">
@@ -302,6 +455,32 @@
     </div>
   </div>
 
+  <!-- Edit Loss Modal -->
+  <div id="editLossModal" class="modal">
+    <div class="modal-content" style="max-width: 420px; width: 95%;">
+      <div class="modal-header">
+        <h3>Edit Loss Entry</h3>
+        <button class="close-btn" onclick="closeModal('editLossModal')">×</button>
+      </div>
+      <form id="editLossForm">
+        <input type="hidden" id="editLossId">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="text" id="editLossDate" required>
+        </div>
+        <div class="form-group">
+          <label>Loss Amount (₹)</label>
+          <input type="number" id="editLossAmount" required>
+        </div>
+        <div class="form-group">
+          <label>Loss Reason</label>
+          <input type="text" id="editLossReason" required>
+        </div>
+        <button type="submit" class="btn-primary full-width">Update Loss</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Ledger Statement Modal -->
   <div id="ledgerModal" class="modal">
     <div class="modal-content" style="max-width: 720px; width: 95%;">
@@ -309,15 +488,73 @@
         <h3 id="ledgerStoreTitle">Account Statement</h3>
         <button class="close-btn" onclick="closeModal('ledgerModal')">×</button>
       </div>
-      <div id="ledgerContent">
-        Loading...
-      </div>
+      <div id="ledgerContent">Loading...</div>
     </div>
   </div>
 
+  <!-- Edit Ledger Entry Modal -->
+  <div id="editLedgerModal" class="modal">
+    <div class="modal-content" style="max-width: 440px; width: 95%;">
+      <div class="modal-header">
+        <h3 id="editLedgerTitle">Edit Transaction</h3>
+        <button class="close-btn" onclick="closeModal('editLedgerModal')">×</button>
+      </div>
+      <form id="editLedgerForm">
+        <input type="hidden" id="editLedgerId">
+        <input type="hidden" id="editLedgerStoreId">
+        <input type="hidden" id="editLedgerType">
+
+        <div class="form-group">
+          <label>Date</label>
+          <input type="text" id="editLedgerDate" required>
+        </div>
+
+        <div id="editSupplyFields" style="display: none;">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Pieces (pcs)</label>
+              <input type="number" id="editLedgerPieces" oninput="autoCalcEditTotal()" min="0">
+            </div>
+            <div class="form-group">
+              <label>Rate per Piece (₹)</label>
+              <input type="number" id="editLedgerRate" oninput="autoCalcEditTotal()" min="0" step="0.01">
+            </div>
+          </div>
+        </div>
+
+        <div id="editPaymentFields" style="display: none;">
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="editLedgerMethod">
+              <option value="Cash">Cash</option>
+              <option value="GPay / UPI">GPay / UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Total Amount (₹)</label>
+          <input type="number" id="editLedgerAmount" required step="0.01">
+        </div>
+
+        <div class="form-group">
+          <label>Note</label>
+          <input type="text" id="editLedgerNote" placeholder="Optional note...">
+        </div>
+
+        <button type="submit" class="btn-primary full-width">Update Entry</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT ================= -->
   <script>
+    /* 1. GLOBAL STATE & INIT */
     let allStoresData = [];
     let allLossesData = [];
+    let currentLedgerStore = null;
 
     document.addEventListener('DOMContentLoaded', () => {
       const savedPrice = localStorage.getItem('defaultPackPrice') || '';
@@ -325,12 +562,41 @@
       loadSettingsData();
     });
 
+    /* 2. HELPER FUNCTIONS */
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function switchSettingsTab(tab) {
+      const isPack = tab === 'packPrice';
+      document.getElementById('panelPackPrice').style.display = isPack ? 'block' : 'none';
+      document.getElementById('panelRecordLoss').style.display = isPack ? 'none' : 'block';
+      document.getElementById('tabPackPrice').classList.toggle('active', isPack);
+      document.getElementById('tabRecordLoss').classList.toggle('active', !isPack);
+    }
+
     function savePackPrice() {
       const price = document.getElementById('defaultPackPrice').value;
       localStorage.setItem('defaultPackPrice', price);
       alert('Pack Price saved: ₹' + price);
     }
 
+    function normalizeDateForCompare(dateStr) {
+      if (!dateStr) return '';
+      const str = String(dateStr).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      const parts = str.split(/[\/\-]/);
+      if (parts.length === 3 && parts[2].length === 4) {
+        return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+      }
+      return str;
+    }
+
+    /* 3. LOAD DATA & UPDATE KPIs */
     async function loadSettingsData() {
       try {
         const [storesRes, lossesRes] = await Promise.all([
@@ -360,11 +626,13 @@
 
         renderSettingsTable();
         applyLossFilters();
+        applyProfitFilters();
       } catch (err) {
         console.error(err);
       }
     }
 
+    /* 4. STORES TABLE (Render, Edit, Delete) */
     function renderSettingsTable() {
       const search = document.getElementById('settingsSearch').value.toLowerCase();
       const filter = document.getElementById('statusFilter').value;
@@ -399,7 +667,7 @@
 
         return `
           <tr>
-            <td onclick="viewLedger(${s.id})" style="cursor:pointer;">
+            <td onclick="viewLedger('${s.id}')" style="cursor:pointer;">
               <strong>${s.name}</strong>
             </td>
             <td>${s.owner}<br><small style="color:var(--muted);">${s.phone}</small></td>
@@ -409,8 +677,8 @@
             <td style="color:var(--danger); font-weight:600;">₹${pending.toLocaleString('en-IN')}</td>
             <td>${statusBadge}</td>
             <td>
-              <button class="btn-sm" onclick="openEditModal(${s.id})">Edit</button>
-              ${isDeleted ? `<button class="btn-sm btn-danger-outline" onclick="permanentDelete(${s.id})">Remove Forever</button>` : ''}
+              <button class="btn-sm" onclick="openEditModal('${s.id}')">Edit</button>
+              ${isDeleted ? `<button class="btn-sm btn-danger-outline" onclick="permanentDelete('${s.id}')">Remove Forever</button>` : ''}
             </td>
           </tr>
         `;
@@ -418,18 +686,14 @@
     }
 
     function openEditModal(id) {
-      const store = allStoresData.find(s => Number(s.id) === Number(id));
+      const store = allStoresData.find(s => String(s.id).trim() === String(id).trim());
       if (!store) return;
       document.getElementById('editStoreId').value = store.id;
       document.getElementById('editStoreName').value = store.name;
       document.getElementById('editStoreOwner').value = store.owner;
       document.getElementById('editStorePhone').value = store.phone;
       document.getElementById('editStoreLocation').value = store.location || '';
-      document.getElementById('editStoreModal').classList.add('active');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('active');
+      openModal('editStoreModal');
     }
 
     document.getElementById('editStoreForm').addEventListener('submit', async (e) => {
@@ -462,87 +726,42 @@
       if (res.ok) loadSettingsData();
     }
 
-    async function saveloss() {
-      const lossAmount = document.getElementById('lossinput').value;
-      const lossReason = document.getElementById('lossreason').value;
-
-      if (!lossAmount || !lossReason) {
-        alert('Please enter both loss amount and reason.');
+    /* 5. LEDGER STATEMENT, EDIT & PDF EXPORT */
+    function viewLedger(storeId) {
+      const store = allStoresData.find(s => String(s.id).trim() === String(storeId).trim());
+      if (!store) {
+        alert('Store കണ്ടെത്താനായില്ല! ID: ' + storeId);
         return;
       }
-
-      const res = await fetch('/api/loss', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lossAmount, lossReason })
-      });
-
-      const data = await res.json();
-
-      if (res.ok) {
-        alert('Loss recorded successfully.');
-        document.getElementById('lossinput').value = '';
-        document.getElementById('lossreason').value = '';
-        loadSettingsData();
-      } else {
-        alert('Failed to record loss: ' + (data.error || 'Server error'));
-      }
-    }
-let currentLedgerStore = null;
-
-    function viewLedger(storeId) {
-      const list = typeof allStoresData !== 'undefined' ? allStoresData : allStores;
-      const store = list.find(s => Number(s.id) === Number(storeId));
-      if (!store) return;
 
       currentLedgerStore = store;
       document.getElementById('ledgerStoreTitle').innerText = `${store.name} - Account Statement`;
 
       document.getElementById('ledgerContent').innerHTML = `
-        <!-- Top Bar: Summary & SVG Download Button -->
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
           <small id="ledgerFilteredSummary" style="color: var(--muted); font-weight: 600;">Showing: 0 records</small>
           <button
             class="btn-primary"
             style="padding: 0.5rem 1rem; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;"
-            onclick="downloadStatementPDF(${store.id})"
+            onclick="downloadStatementPDF('${store.id}')"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            
           </button>
         </div>
 
-        <!-- Search & Date Filter Bar (Loss History-യിലേത് പോലെ) -->
         <div class="toolbar" style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-          <input
-            type="text"
-            id="ledgerSearch"
-            placeholder="Search type, note, details..."
-            onkeyup="applyLedgerFilters()"
-            style="flex: 1; min-width: 160px; padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;"
-          >
-          <input
-            type="date"
-            id="ledgerDateFrom"
-            onchange="applyLedgerFilters()"
-            title="From Date"
-            style="padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;"
-          >
-          <input
-            type="date"
-            id="ledgerDateTo"
-            onchange="applyLedgerFilters()"
-            title="To Date"
-            style="padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;"
-          >
-          <button class="btn-sm" onclick="clearLedgerFilters()" style="padding: 0.55rem 0.85rem;">Clear</button>
+          <input type="text" id="ledgerSearch" placeholder="Search type, note, details..." onkeyup="applyLedgerFilters()" style="flex: 1; min-width: 160px; padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;">
+          <div class="date-filter-row">
+            <input type="date" id="ledgerDateFrom" onchange="applyLedgerFilters()" title="From Date">
+            <input type="date" id="ledgerDateTo" onchange="applyLedgerFilters()" title="To Date">
+            <button class="btn-sm" onclick="clearLedgerFilters()" style="padding: 0.55rem 0.85rem;">Clear</button>
+          </div>
         </div>
 
-        <!-- Scrollable Statement Table -->
         <div class="table-scroll-box">
           <table class="ledger-table">
             <thead>
@@ -552,17 +771,18 @@ let currentLedgerStore = null;
                 <th>Details</th>
                 <th>Amount</th>
                 <th>Note</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody id="ledgerTableBody">
-              <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
+              <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
             </tbody>
           </table>
         </div>
       `;
 
-      applyLedgerFilters();
       openModal('ledgerModal');
+      applyLedgerFilters();
     }
 
     function applyLedgerFilters() {
@@ -595,15 +815,12 @@ let currentLedgerStore = null;
 
       const tbody = document.getElementById('ledgerTableBody');
       const summary = document.getElementById('ledgerFilteredSummary');
-
       const totalFiltered = filtered.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-      if (summary) {
-        summary.innerText = `Showing: ${filtered.length} records | Total: ₹${totalFiltered.toLocaleString('en-IN')}`;
-      }
 
+      if (summary) summary.innerText = `Showing: ${filtered.length} records | Total: ₹${totalFiltered.toLocaleString('en-IN')}`;
       if (!tbody) return;
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No matching transactions found</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No matching transactions found</td></tr>';
         return;
       }
 
@@ -622,14 +839,11 @@ let currentLedgerStore = null;
           typeColor = '#d97706';
         }
 
-        let detailsText = '';
-        if (isPayment) {
-          detailsText = item.method || 'Payment';
-        } else if (isPending) {
-          detailsText = 'Pending Balance';
-        } else {
-          detailsText = `${pieces} pcs @ ₹${item.rate}`;
-        }
+        const detailsText = isPayment
+          ? (item.method || 'Payment')
+          : (isPending ? 'Pending Balance' : `${pieces} pcs @ ₹${item.rate}`);
+
+        const originalIndex = ledgerList.indexOf(item);
 
         return `
           <tr>
@@ -638,6 +852,9 @@ let currentLedgerStore = null;
             <td>${detailsText}</td>
             <td>₹${(Number(item.amount) || 0).toLocaleString('en-IN')}</td>
             <td>${item.note || ''}</td>
+            <td>
+              <button class="btn-sm" onclick="openEditLedgerModal(${originalIndex})">Edit</button>
+            </td>
           </tr>
         `;
       }).join('');
@@ -650,13 +867,91 @@ let currentLedgerStore = null;
       applyLedgerFilters();
     }
 
-    function openModal(id) {
-      document.getElementById(id).classList.add('active');
+    function autoCalcEditTotal() {
+      const pieces = Number(document.getElementById('editLedgerPieces').value) || 0;
+      const rate = Number(document.getElementById('editLedgerRate').value) || 0;
+      document.getElementById('editLedgerAmount').value = pieces * rate;
     }
 
+    function openEditLedgerModal(index) {
+      if (!currentLedgerStore || !Array.isArray(currentLedgerStore.ledger)) return;
+      const item = currentLedgerStore.ledger[index];
+      if (!item) return;
+
+      const pieces = Number(item.pieces) || 0;
+      const isPayment = String(item.type || '').toUpperCase() === 'PAYMENT';
+      const isPending = String(item.type || '').toUpperCase() === 'PENDING' || (!isPayment && pieces === 0);
+
+      document.getElementById('editLedgerId').value = item.id || index;
+      document.getElementById('editLedgerStoreId').value = currentLedgerStore.id;
+      document.getElementById('editLedgerType').value = isPayment ? 'PAYMENT' : (isPending ? 'PENDING' : 'SUPPLY');
+      document.getElementById('editLedgerDate').value = item.date || '';
+      document.getElementById('editLedgerAmount').value = Number(item.amount) || 0;
+      document.getElementById('editLedgerNote').value = item.note || '';
+
+      const supplyFields = document.getElementById('editSupplyFields');
+      const paymentFields = document.getElementById('editPaymentFields');
+      const titleEl = document.getElementById('editLedgerTitle');
+
+      if (isPayment) {
+        titleEl.innerText = 'Edit Payment Entry';
+        supplyFields.style.display = 'none';
+        paymentFields.style.display = 'block';
+        document.getElementById('editLedgerMethod').value = item.method || 'Cash';
+      } else if (isPending) {
+        titleEl.innerText = 'Edit Pending Entry';
+        supplyFields.style.display = 'none';
+        paymentFields.style.display = 'none';
+      } else {
+        titleEl.innerText = 'Edit Supply Entry';
+        supplyFields.style.display = 'block';
+        paymentFields.style.display = 'none';
+        document.getElementById('editLedgerPieces').value = pieces;
+        document.getElementById('editLedgerRate').value = Number(item.rate) || 0;
+      }
+
+      openModal('editLedgerModal');
+    }
+
+    document.getElementById('editLedgerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editLedgerId').value;
+      const type = document.getElementById('editLedgerType').value;
+
+      const payload = {
+        storeId: document.getElementById('editLedgerStoreId').value,
+        type,
+        date: document.getElementById('editLedgerDate').value,
+        pieces: type === 'SUPPLY' ? (Number(document.getElementById('editLedgerPieces').value) || 0) : 0,
+        rate: type === 'SUPPLY' ? (Number(document.getElementById('editLedgerRate').value) || 0) : 0,
+        method: type === 'PAYMENT' ? document.getElementById('editLedgerMethod').value : '',
+        amount: Number(document.getElementById('editLedgerAmount').value) || 0,
+        note: document.getElementById('editLedgerNote').value
+      };
+
+      try {
+        const res = await fetch(`/api/ledger/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert('Entry updated successfully!');
+          closeModal('editLedgerModal');
+          closeModal('ledgerModal');
+          await loadSettingsData();
+        } else {
+          alert(data.error || 'Update failed!');
+        }
+      } catch (err) {
+        console.error('Update Ledger Error:', err);
+        alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
+      }
+    });
+
     function downloadStatementPDF(storeId) {
-      const list = typeof allStoresData !== 'undefined' ? allStoresData : allStores;
-      const store = list.find(s => Number(s.id) === Number(storeId));
+      const store = allStoresData.find(s => String(s.id).trim() === String(storeId).trim());
       if (!store) return;
 
       const { jsPDF } = window.jspdf;
@@ -708,18 +1003,43 @@ let currentLedgerStore = null;
       doc.save(`${safeName}_statement.pdf`);
     }
 
-    // Loss Search & Date Filter
-    function normalizeDateForCompare(dateStr) {
-      if (!dateStr) return '';
-      const str = String(dateStr).trim();
-      // YYYY-MM-DD ആണെങ്കിൽ അങ്ങനെ തന്നെ
-      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
-      // DD/MM/YYYY അല്ലെങ്കിൽ DD-MM-YYYY format ആണെങ്കിൽ YYYY-MM-DD ആക്കി മാറ്റുന്നു
-      const parts = str.split(/[\/\-]/);
-      if (parts.length === 3 && parts[2].length === 4) {
-        return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+    /* 6. LOSS HISTORY (Save, Filter, Edit) */
+    async function saveloss() {
+      const lossAmount = document.getElementById('lossinput').value;
+      const lossReason = document.getElementById('lossreason').value;
+
+      if (!lossAmount || !lossReason) {
+        alert('Please enter both loss amount and reason.');
+        return;
       }
-      return str;
+
+      const res = await fetch('/api/loss', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lossAmount, lossReason })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        alert('Loss recorded successfully.');
+        document.getElementById('lossinput').value = '';
+        document.getElementById('lossreason').value = '';
+        loadSettingsData();
+      } else {
+        alert('Failed to record loss: ' + (data.error || 'Server error'));
+      }
+    }
+
+    function toggleLossHistory() {
+      const card = document.getElementById('lossHistoryCard');
+      if (!card) return;
+      if (card.style.display === 'none' || card.style.display === '') {
+        card.style.display = 'block';
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        card.style.display = 'none';
+      }
     }
 
     function applyLossFilters() {
@@ -730,11 +1050,9 @@ let currentLedgerStore = null;
       const filtered = allLossesData.filter(item => {
         const reason = String(item.lossReason || item.reason || '').toLowerCase();
         const matchesSearch = !search || reason.includes(search);
-
         const itemDate = normalizeDateForCompare(item.date);
         const matchesFrom = !fromDate || (itemDate && itemDate >= fromDate);
         const matchesTo = !toDate || (itemDate && itemDate <= toDate);
-
         return matchesSearch && matchesFrom && matchesTo;
       });
 
@@ -762,7 +1080,7 @@ let currentLedgerStore = null;
       }
 
       if (!Array.isArray(losses) || losses.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">No matching loss records found</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No matching loss records found</td></tr>';
         return;
       }
 
@@ -771,30 +1089,170 @@ let currentLedgerStore = null;
           <td>${item.date || '-'}</td>
           <td style="color: var(--danger); font-weight: 600;">₹${(Number(item.lossAmount || item.amount) || 0).toLocaleString('en-IN')}</td>
           <td>${item.lossReason || item.reason || '-'}</td>
+          <td>
+            <button class="btn-sm" onclick="openEditLossModal('${item.id}')">Edit</button>
+          </td>
         </tr>
       `).join('');
     }
 
-    function toggleLossHistory() {
-      const card = document.getElementById('lossHistoryCard');
-      if (!card) return;
+    function openEditLossModal(lossId) {
+      const loss = allLossesData.find(l => String(l.id) === String(lossId));
+      if (!loss) {
+        alert('Loss record കണ്ടെത്താനായില്ല!');
+        return;
+      }
 
+      document.getElementById('editLossId').value = loss.id;
+      document.getElementById('editLossDate').value = loss.date || '';
+      document.getElementById('editLossAmount').value = loss.lossAmount || loss.amount || 0;
+      document.getElementById('editLossReason').value = loss.lossReason || loss.reason || '';
+
+      openModal('editLossModal');
+    }
+
+    document.getElementById('editLossForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editLossId').value;
+      const payload = {
+        date: document.getElementById('editLossDate').value,
+        lossAmount: Number(document.getElementById('editLossAmount').value) || 0,
+        lossReason: document.getElementById('editLossReason').value
+      };
+
+      try {
+        const res = await fetch(`/api/loss/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert('Loss updated successfully!');
+          closeModal('editLossModal');
+          loadSettingsData();
+        } else {
+          alert(data.error || 'Update failed!');
+        }
+      } catch (err) {
+        console.error('Update Loss Error:', err);
+        alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
+      }
+    });
+
+    /* 7. PROFIT HISTORY (Payments vs Loss) */
+    function toggleprofitHistory() {
+      const card = document.getElementById('profitHistoryCard');
+      if (!card) return;
       if (card.style.display === 'none' || card.style.display === '') {
         card.style.display = 'block';
+        applyProfitFilters();
         card.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
         card.style.display = 'none';
       }
     }
 
-    function switchSettingsTab(tab) {
-      const isPack = tab === 'packPrice';
+    function applyProfitFilters() {
+      const search = (document.getElementById('profitSearch')?.value || '').toLowerCase();
+      const fromDate = document.getElementById('profitDateFrom')?.value || '';
+      const toDate = document.getElementById('profitDateTo')?.value || '';
 
-      document.getElementById('panelPackPrice').style.display = isPack ? 'block' : 'none';
-      document.getElementById('panelRecordLoss').style.display = isPack ? 'none' : 'block';
+      let combinedRecords = [];
+      allStoresData.forEach(store => {
+        const ledger = Array.isArray(store.ledger) ? store.ledger : [];
+        ledger.forEach(item => {
+          if (String(item.type || '').trim().toUpperCase() === 'PAYMENT') {
+            combinedRecords.push({
+              id: item.id || '',
+              storeId: store.id,
+              date: item.date || '',
+              title: `${store.name} (${item.method || 'Payment'})`,
+              note: item.note || '',
+              type: 'INCOME',
+              amount: Number(item.amount) || 0
+            });
+          }
+        });
+      });
 
-      document.getElementById('tabPackPrice').classList.toggle('active', isPack);
-      document.getElementById('tabRecordLoss').classList.toggle('active', !isPack);
+      allLossesData.forEach(loss => {
+        combinedRecords.push({
+          id: loss.id || '',
+          date: loss.date || '',
+          title: loss.lossReason || loss.reason || 'Loss Recorded',
+          note: '',
+          type: 'LOSS',
+          amount: Number(loss.lossAmount || loss.amount) || 0
+        });
+      });
+
+      combinedRecords.sort((a, b) => normalizeDateForCompare(b.date).localeCompare(normalizeDateForCompare(a.date)));
+
+      const filtered = combinedRecords.filter(item => {
+        const matchesSearch = !search ||
+          item.title.toLowerCase().includes(search) ||
+          item.note.toLowerCase().includes(search);
+        const itemDate = normalizeDateForCompare(item.date);
+        const matchesFrom = !fromDate || (itemDate && itemDate >= fromDate);
+        const matchesTo = !toDate || (itemDate && itemDate <= toDate);
+        return matchesSearch && matchesFrom && matchesTo;
+      });
+
+      renderProfitHistory(filtered);
+    }
+
+    function clearProfitFilters() {
+      document.getElementById('profitSearch').value = '';
+      document.getElementById('profitDateFrom').value = '';
+      document.getElementById('profitDateTo').value = '';
+      applyProfitFilters();
+    }
+
+    function renderProfitHistory(records) {
+      const tbody = document.getElementById('profitHistoryBody');
+      const summary = document.getElementById('filteredProfitSummary');
+      if (!tbody) return;
+
+      let totalIncome = 0;
+      let totalLoss = 0;
+      records.forEach(r => {
+        if (r.type === 'INCOME') totalIncome += r.amount;
+        if (r.type === 'LOSS') totalLoss += r.amount;
+      });
+      const netProfit = totalIncome - totalLoss;
+
+      if (summary) {
+        summary.innerText = `Showing: ${records.length} records | Received: ₹${totalIncome.toLocaleString('en-IN')} | Loss: ₹${totalLoss.toLocaleString('en-IN')} | Net Profit: ₹${netProfit.toLocaleString('en-IN')}`;
+      }
+
+      if (records.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No matching profit records found</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = records.map(item => {
+        const isIncome = item.type === 'INCOME';
+        const color = isIncome ? '#16a34a' : '#dc2626';
+        const sign = isIncome ? '+' : '-';
+
+        const actionBtn = isIncome
+          ? `<button class="btn-sm" onclick="viewLedger('${item.storeId}')">View Store</button>`
+          : `<button class="btn-sm" onclick="openEditLossModal('${item.id}')">Edit Loss</button>`;
+
+        return `
+          <tr>
+            <td>${item.date || '-'}</td>
+            <td>
+              <strong>${item.title}</strong>
+              ${item.note ? `<br><small style="color:var(--muted);">${item.note}</small>` : ''}
+            </td>
+            <td><strong style="color: ${color};">${item.type}</strong></td>
+            <td style="color: ${color}; font-weight: 700;">${sign} ₹${item.amount.toLocaleString('en-IN')}</td>
+            <td>${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
     }
   </script>
 </body>

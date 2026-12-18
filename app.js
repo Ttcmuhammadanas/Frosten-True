@@ -677,6 +677,48 @@ app.post('/api/loss', requireAuth, async (req, res) => {
     res.status(500).json({ error: 'Failed to save loss' });
   }
 });
+app.put('/api/loss/:id', async (req, res) => {
+  try {
+    const targetId = String(req.params.id).trim();
+    const { date, lossAmount, lossReason } = req.body;
+
+    // 1. Losses ഷീറ്റിലെ എല്ലാ ഡാറ്റയും എടുക്കുന്നു
+    const readRes = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: 'Losses!A2:D',
+    });
+
+    const rows = readRes.data.values || [];
+    const rowIndex = rows.findIndex(row => String(row[0]).trim() === targetId);
+
+    if (rowIndex === -1) {
+      return res.status(404).json({ error: 'Loss record not found' });
+    }
+
+    // Google Sheet-ൽ Row 2 മുതലാണ് ഡാറ്റ തുടങ്ങുന്നത് (rowIndex + 2)
+    const sheetRowNumber = rowIndex + 2;
+
+    // 2. ആ വരി മാത്രം അപ്ഡേറ്റ് ചെയ്യുന്നു
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `Losses!A${sheetRowNumber}:D${sheetRowNumber}`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: {
+        values: [[
+          targetId,
+          date || rows[rowIndex][1] || '',
+          Number(lossAmount) || 0,
+          lossReason || ''
+        ]]
+      }
+    });
+
+    res.json({ message: 'Loss updated successfully' });
+  } catch (err) {
+    console.error('Update Loss Error:', err);
+    res.status(500).json({ error: 'Failed to update loss' });
+  }
+});
 
 
 app.listen(PORT, () => {

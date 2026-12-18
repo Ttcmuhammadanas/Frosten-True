@@ -154,7 +154,7 @@ function renderDashboard(stores) {
           </div>
         </div>
 
-     <div class="card-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <div class="card-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <!-- Add Pieces (SUPPLY) -->
           <button
             class="btn-sm"
@@ -230,8 +230,6 @@ function renderDashboard(stores) {
             </svg>
           </button>
         </div>
-         
-        </div>
       </div>
     `;
   }).join('');
@@ -251,44 +249,47 @@ function filterStores() {
 // ==========================================
 // 5. STORE CRUD & TRANSACTIONS
 // ==========================================
-document.getElementById('addStoreForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const submitBtn = e.target.querySelector('button[type="submit"]');
-  const originalText = submitBtn ? submitBtn.innerText : 'Save';
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.innerText = 'Saving...';
-  }
-
-  try {
-    const formData = new FormData(e.target);
-    const payload = Object.fromEntries(formData.entries());
-
-    const res = await fetch('/api/stores', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    const result = await res.json();
-    if (!res.ok) {
-      alert(result.error || 'സ്റ്റോർ സേവ് ചെയ്യുന്നതിൽ പിശകുണ്ടായി!');
-      return;
-    }
-
-    e.target.reset();
-    closeModal('addStoreModal');
-    await fetchStores();
-  } catch (err) {
-    console.error('Add Store Error:', err);
-    alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
-  } finally {
+const addStoreForm = document.getElementById('addStoreForm');
+if (addStoreForm) {
+  addStoreForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn ? submitBtn.innerText : 'Save';
     if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.innerText = originalText;
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Saving...';
     }
-  }
-});
+
+    try {
+      const formData = new FormData(e.target);
+      const payload = Object.fromEntries(formData.entries());
+
+      const res = await fetch('/api/stores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await res.json();
+      if (!res.ok) {
+        alert(result.error || 'സ്റ്റോർ സേവ് ചെയ്യുന്നതിൽ പിശകുണ്ടായി!');
+        return;
+      }
+
+      e.target.reset();
+      closeModal('addStoreModal');
+      await fetchStores();
+    } catch (err) {
+      console.error('Add Store Error:', err);
+      alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerText = originalText;
+      }
+    }
+  });
+}
 
 function openTransactionModal(storeId, type) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
@@ -317,54 +318,65 @@ function openTransactionModal(storeId, type) {
   openModal('transactionModal');
 }
 
-document.getElementById('transactionForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const submitBtn = e.target.querySelector('button[type="submit"]');
-  const originalText = submitBtn ? submitBtn.innerText : 'Submit';
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.innerText = 'Updating...';
-  }
- 
-
-  try {
-    const storeId = document.getElementById('txStoreId').value;
-    const type = document.getElementById('txType').value;
-    const note = document.getElementById('txNote').value;
-
-    const endpoint = type === 'SUPPLY'
-      ? `/api/stores/${storeId}/supply`
-      : `/api/stores/${storeId}/payment`;
-
-    const payload = type === 'SUPPLY'
-      ? { pieces: document.getElementById('txPieces').value, panding :document.getElementById('txpanding').value,note , rate: document.getElementById('txRate').value, note }
-      : { amount: document.getElementById('txPaidAmount').value, method: document.getElementById('txMethod').value, note };
-
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    const result = await res.json();
-    if (!res.ok) {
-      alert(result.error || 'അപ്‌ഡേറ്റ് ചെയ്യുന്നതിൽ പിശകുണ്ടായി!');
-      return;
-    }
-
-    e.target.reset();
-    closeModal('transactionModal');
-    await fetchStores();
-  } catch (err) {
-    console.error('Transaction Error:', err);
-    alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
-  } finally {
+const transactionForm = document.getElementById('transactionForm');
+if (transactionForm) {
+  transactionForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn ? submitBtn.innerText : 'Submit';
     if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.innerText = originalText;
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Updating...';
     }
-  }
-});
+
+    try {
+      const storeId = document.getElementById('txStoreId').value;
+      const type = document.getElementById('txType').value;
+      const note = document.getElementById('txNote').value;
+
+      const endpoint = type === 'SUPPLY'
+        ? `/api/stores/${storeId}/supply`
+        : `/api/stores/${storeId}/payment`;
+
+      const payload = type === 'SUPPLY'
+        ? {
+            pieces: Number(document.getElementById('txPieces')?.value) || 0,
+            panding: Number(document.getElementById('txpanding')?.value) || 0,
+            rate: Number(document.getElementById('txRate')?.value) || 0,
+            note
+          }
+        : {
+            amount: Number(document.getElementById('txPaidAmount')?.value) || 0,
+            method: document.getElementById('txMethod')?.value || '',
+            note
+          };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await res.json();
+      if (!res.ok) {
+        alert(result.error || 'അപ്‌ഡേറ്റ് ചെയ്യുന്നതിൽ പിശകുണ്ടായി!');
+        return;
+      }
+
+      e.target.reset();
+      closeModal('transactionModal');
+      await fetchStores();
+    } catch (err) {
+      console.error('Transaction Error:', err);
+      alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerText = originalText;
+      }
+    }
+  });
+}
 
 // ==========================================
 // 6. VIEW FULL STORE LEDGER (Download PDF ബട്ടൺ സഹിതം)
@@ -403,7 +415,6 @@ function viewLedger(storeId) {
           <path d="M7 10l5 5 5-5"></path>
           <path d="M5 21h14"></path>
         </svg>
-        
       </button>
     </div>
 
@@ -506,7 +517,6 @@ function applyLedgerFilters() {
     const isPayment = item.type === 'PAYMENT';
     const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
 
-    // Type കോളത്തിൽ കാണിക്കേണ്ട പേരും നിറവും
     let typeLabel = 'SUPPLY';
     let typeColor = '#2563eb'; // Supply - നീല
 
@@ -518,7 +528,6 @@ function applyLedgerFilters() {
       typeColor = '#d97706'; // Pending - ഓറഞ്ച്
     }
 
-    // Details കോളത്തിൽ കാണിക്കേണ്ട വിവരം
     let detailsText = '';
     if (isPayment) {
       detailsText = item.method || 'Payment';
@@ -546,6 +555,7 @@ function clearLedgerFilters() {
   document.getElementById('ledgerDateTo').value = '';
   applyLedgerFilters();
 }
+
 // ==========================================
 // 7. FILTER ACTIVE LEDGER
 // ==========================================
@@ -586,6 +596,7 @@ function loadLogoImage(url) {
     img.src = url;
   });
 }
+
 async function downloadStatementPDF(storeId) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
   if (!store) return;
@@ -705,7 +716,8 @@ async function downloadStatementPDF(storeId) {
 }
 
 function pendingAmountChange(storeid) {
-  const store =allStores.find(s=> Number(s.id) === Number(storeid))
+  const store = allStores.find(s => Number(s.id) === Number(storeid));
+  if (!store) return;
 }
 
 // ==========================================
@@ -713,12 +725,23 @@ function pendingAmountChange(storeid) {
 // ==========================================
 function sendWhatsApp(storeId) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
-  if (!store) return;
+  if (!store) {
+    alert('സ്റ്റോർ കണ്ടെത്താനായില്ല!');
+    return;
+  }
+
+  // ഡാറ്റ പരിശോധിക്കാൻ Console-ൽ കാണിക്കുന്നു
+  console.log('Store Data:', store);
+  console.log('Store Ledger:', store.ledger);
 
   const pendingAmount = Number(store.pendingAmount) || 0;
   const rawLedger = Array.isArray(store.ledger) ? store.ledger : [];
 
   let cleanPhone = String(store.phone || '').replace(/\D/g, '');
+  // മുന്നിൽ 0 ഉണ്ടെങ്കിൽ അത് മാറ്റുന്നു
+  if (cleanPhone.length === 11 && cleanPhone.startsWith('0')) {
+    cleanPhone = cleanPhone.slice(1);
+  }
   if (cleanPhone.length === 10) {
     cleanPhone = '91' + cleanPhone;
   }
@@ -728,7 +751,6 @@ function sendWhatsApp(storeId) {
     return;
   }
 
-  // ഇന്നത്തെ ലോക്കൽ തീയതിയും (YYYY-MM-DD) UTC തീയതിയും എടുക്കുന്നു
   const now = new Date();
   const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const utcToday = now.toISOString().split('T')[0];
@@ -736,16 +758,21 @@ function sendWhatsApp(storeId) {
   const isEntryToday = (dateVal) => {
     if (!dateVal) return false;
     const rawDate = String(dateVal).trim();
-    // YYYY-MM-DD ഫോർമാറ്റ് നേരിട്ട് പരിശോധിക്കുന്നു
     if (rawDate.startsWith(localToday) || rawDate.startsWith(utcToday)) {
       return true;
     }
-    // DD/MM/YYYY അല്ലെങ്കിൽ DD-MM-YYYY ഫോർമാറ്റ് പരിശോധിക്കുന്നു
     const dmyMatch = rawDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
     if (dmyMatch) {
       return Number(dmyMatch[1]) === now.getDate() &&
              Number(dmyMatch[2]) === (now.getMonth() + 1) &&
              Number(dmyMatch[3]) === now.getFullYear();
+    }
+    // മറ്റേതെങ്കിലും തീയതി ഫോർമാറ്റ് ആണെങ്കിൽ Date ഒബ്ജക്റ്റ് ആക്കി പരിശോധിക്കുന്നു
+    const parsed = new Date(rawDate);
+    if (!isNaN(parsed.getTime())) {
+      return parsed.getDate() === now.getDate() &&
+             parsed.getMonth() === now.getMonth() &&
+             parsed.getFullYear() === now.getFullYear();
     }
     return false;
   };
@@ -768,9 +795,17 @@ function sendWhatsApp(storeId) {
 
   const statementLink = `${window.location.origin}/statement/${store.id}`;
   const shortMsg = `Hello *${store.owner}*,\nHere is the live billing statement for *${store.name}*:\n\n• Today's Supply Pieces: *${todaysPieces}*\n• Today's Paid Cash: *₹${todaysPaid.toLocaleString('en-IN')}*\n• Pending Balance: *₹${pendingAmount.toLocaleString('en-IN')}*\n\n• View Full History & PDF:\n${statementLink}`;
-  
+
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(shortMsg)}`;
-  window.open(whatsappUrl, '_blank');
+
+  // Popup blocker ഒഴിവാക്കാൻ:
+  const link = document.createElement('a');
+  link.href = whatsappUrl;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 // ==========================================
@@ -861,17 +896,14 @@ function togglePendingOnly() {
   const txpanding = document.getElementById('txpanding');
 
   if (isPendingOnly) {
-    // Pieces, Rate hide ചെയ്ത് Pending മാത്രം കാണിക്കുക
     piecesGroup.style.display = 'none';
     rateGroup.style.display = 'none';
     pandingFields.style.display = 'block';
 
-    // Submit ചെയ്യുമ്പോൾ NaN അല്ലെങ്കിൽ old value പോകാതിരിക്കാൻ 0 ആക്കുക
     txPieces.value = 0;
     txRate.value = 0;
     if (!txpanding.value) txpanding.value = 0;
   } else {
-    // സാധാരണ പോലെ Pieces, Rate കാണിക്കുക
     piecesGroup.style.display = 'block';
     rateGroup.style.display = 'block';
     pandingFields.style.display = 'none';
