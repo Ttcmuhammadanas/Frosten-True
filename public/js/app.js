@@ -156,13 +156,14 @@ function renderDashboard(stores) {
 
         <div class="card-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <!-- Add Pieces (SUPPLY) -->
-          <button
-            class="btn-sm"
-            title="Add Pieces / Pending"
-            aria-label="Add Pieces"
-            onclick="openTransactionModal(${store.id}, 'SUPPLY')"
-            style="display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem;"
-          >
+         
+<button
+  class="btn-sm"
+  title="Add Pieces / Pending"
+  aria-label="Add Pieces"
+  onclick="openTransactionModal(${store.id}, 'SUPPLY')"
+  style="display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem;"
+>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
               <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
@@ -295,29 +296,88 @@ function openTransactionModal(storeId, type) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
   if (!store) return;
 
-  // പഴയ വിവരങ്ങൾ ബോക്സിൽ കിടപ്പുണ്ടെങ്കിൽ ക്ലിയർ ചെയ്യുന്നു
+  // പഴയ വിവരങ്ങൾ ക്ലിയർ ചെയ്യുന്നു
   const form = document.getElementById('transactionForm');
   if (form) form.reset();
 
   document.getElementById('txStoreId').value = storeId;
   document.getElementById('txType').value = type;
-  document.getElementById('txModalTitle').innerText =
-    type === 'SUPPLY' ? `Add Supplied Pieces - ${store.name}` : `Record Payment - ${store.name}`;
 
-  document.getElementById('supplyFields').style.display = type === 'SUPPLY' ? 'block' : 'none';
-  document.getElementById('paymentFields').style.display = type === 'PAYMENT' ? 'block' : 'none';
+  const modalTitle = document.getElementById('txModalTitle');
+  if (modalTitle) {
+    modalTitle.innerText =
+      type === 'SUPPLY' ? `Add Supplied Pieces / Payment - ${store.name}` : `Record Payment - ${store.name}`;
+  }
 
-  // Settings-ൽ സേവ് ചെയ്ത Pack Price ഓട്ടോമാറ്റിക്കായി നൽകുന്നു
+  // Supply-യും Payment-ഉം ഒരേ മോഡലിൽ കാണിക്കണോ അതോ വേറെ വേണോ എന്ന് തീരുമാനിക്കുക:
+  const supplyFields = document.getElementById('supplyFields');
+  const paymentFields = document.getElementById('paymentFields');
+  const pendingToggleWrap = document.getElementById('pendingToggleWrap');
+
   if (type === 'SUPPLY') {
+    // ഒരൊറ്റ പ്ലാറ്റ്‌ഫോമിൽ Supply-യും Payment-ഉം ഒരുമിച്ച് കാണിക്കുന്നു
+    if (supplyFields) supplyFields.style.display = 'block';
+    if (paymentFields) paymentFields.style.display = 'block';
+    if (pendingToggleWrap) pendingToggleWrap.style.display = 'flex';
+
+    // Settings-ൽ സേവ് ചെയ്ത Pack Price ഓട്ടോമാറ്റിക്കായി നൽകുന്നു
     const savedRate = localStorage.getItem('defaultPackPrice');
     if (savedRate) {
       document.getElementById('txRate').value = savedRate;
     }
+  } else {
+    // Payment ബട്ടൺ അമർത്തുമ്പോൾ Payment മാത്രം കാണിക്കുന്നു
+    if (supplyFields) supplyFields.style.display = 'none';
+    if (pendingToggleWrap) pendingToggleWrap.style.display = 'none';
+    if (paymentFields) paymentFields.style.display = 'block';
   }
+
+  // Pending toggle റീസെറ്റ് ചെയ്യുന്നു
+  const toggle = document.getElementById('pendingOnlyToggle');
+  if (toggle) toggle.checked = false;
+  if (typeof togglePendingOnly === 'function') togglePendingOnly();
 
   openModal('transactionModal');
 }
+function togglePendingOnly() {
+  const toggle = document.getElementById('pendingOnlyToggle');
+  if (!toggle) return;
 
+  const isPendingOnly = toggle.checked;
+  const piecesGroup = document.getElementById('piecesGroup');
+  const rateGroup = document.getElementById('rateGroup');
+  const paymentFields = document.getElementById('paymentFields');
+  const pandingFields = document.getElementById('pandingFields');
+
+  const txPieces = document.getElementById('txPieces');
+  const txRate = document.getElementById('txRate');
+  const txPaidAmount = document.getElementById('txPaidAmount');
+  const txpanding = document.getElementById('txpanding');
+
+  if (isPendingOnly) {
+    if (piecesGroup) piecesGroup.style.display = 'none';
+    if (rateGroup) rateGroup.style.display = 'none';
+    if (paymentFields) paymentFields.style.display = 'none';
+    if (pandingFields) pandingFields.style.display = 'block';
+
+    if (txPieces) txPieces.value = 0;
+    if (txRate) txRate.value = 0;
+    if (txPaidAmount) txPaidAmount.value = 0;
+    if (txpanding && !txpanding.value) txpanding.value = 0;
+  } else {
+    if (piecesGroup) piecesGroup.style.display = 'block';
+    if (rateGroup) rateGroup.style.display = 'block';
+    if (pandingFields) pandingFields.style.display = 'none';
+
+    // Payment-ഉം Supply-യും ഒന്നിച്ച് കാണിക്കുന്ന മോഡലിൽ മാത്രമാണെങ്കിൽ paymentFields കാണിക്കുക
+    const txType = document.getElementById('txType')?.value;
+    if (paymentFields && (txType === 'SUPPLY' || txType === 'PAYMENT' || txType === 'BOTH')) {
+      paymentFields.style.display = 'block';
+    }
+
+    if (txpanding) txpanding.value = 0;
+  }
+}
 const transactionForm = document.getElementById('transactionForm');
 if (transactionForm) {
   transactionForm.addEventListener('submit', async (e) => {
@@ -331,25 +391,22 @@ if (transactionForm) {
 
     try {
       const storeId = document.getElementById('txStoreId').value;
-      const type = document.getElementById('txType').value;
-      const note = document.getElementById('txNote').value;
+      const type = document.getElementById('txType')?.value || 'BOTH'; // ആവശ്യമെങ്കിൽ ഉപയോഗിക്കാൻ
+      const note = document.getElementById('txNote')?.value || '';
 
-      const endpoint = type === 'SUPPLY'
-        ? `/api/stores/${storeId}/supply`
-        : `/api/stores/${storeId}/payment`;
+      // ഒരൊറ്റ പൊതുവായ endpoint
+      const endpoint = `/api/stores/${storeId}/transaction`;
 
-      const payload = type === 'SUPPLY'
-        ? {
-            pieces: Number(document.getElementById('txPieces')?.value) || 0,
-            panding: Number(document.getElementById('txpanding')?.value) || 0,
-            rate: Number(document.getElementById('txRate')?.value) || 0,
-            note
-          }
-        : {
-            amount: Number(document.getElementById('txPaidAmount')?.value) || 0,
-            method: document.getElementById('txMethod')?.value || '',
-            note
-          };
+      // Supply-യും Payment-ഉം ഒരൊറ്റ payload-ൽ
+      const payload = {
+        type,
+        pieces: Number(document.getElementById('txPieces')?.value) || 0,
+        panding: Number(document.getElementById('txpanding')?.value) || 0,
+        rate: Number(document.getElementById('txRate')?.value) || 0,
+        amount: Number(document.getElementById('txPaidAmount')?.value) || 0,
+        method: document.getElementById('txMethod')?.value || '',
+        note
+      };
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -377,7 +434,6 @@ if (transactionForm) {
     }
   });
 }
-
 // ==========================================
 // 6. VIEW FULL STORE LEDGER (Download PDF ബട്ടൺ സഹിതം)
 // ==========================================
@@ -477,13 +533,16 @@ function applyLedgerFilters() {
 
   const filtered = ledgerList.filter(item => {
     const pieces = Number(item.pieces) || 0;
-    const isPayment = item.type === 'PAYMENT';
-    const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
+    const rawType = String(item.type || '').trim().toUpperCase();
 
-    const typeLabel = isPayment ? 'payment' : (isPending ? 'pending' : 'supply');
+    const isPayment = rawType === 'PAYMENT';
+    const isOldPending = rawType === 'OLD PENDING';
+    const isPending = !isOldPending && (rawType === 'PENDING' || (!isPayment && pieces === 0));
+
+    const typeLabel = isPayment ? 'payment' : (isOldPending ? 'old pending' : (isPending ? 'pending' : 'supply'));
     const detailsText = isPayment
       ? (item.method || '')
-      : (isPending ? 'pending balance' : `${pieces} pcs @ ${item.rate}`);
+      : (isOldPending ? 'old pending balance' : (isPending ? 'pending balance' : `${pieces} pcs @ ${item.rate}`));
     const noteText = String(item.note || '').toLowerCase();
 
     const matchesSearch = !search ||
@@ -514,23 +573,31 @@ function applyLedgerFilters() {
 
   tbody.innerHTML = filtered.map(item => {
     const pieces = Number(item.pieces) || 0;
-    const isPayment = item.type === 'PAYMENT';
-    const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
+    const rawType = String(item.type || '').trim().toUpperCase();
+
+    const isPayment = rawType === 'PAYMENT';
+    const isOldPending = rawType === 'OLD PENDING';
+    const isPending = !isOldPending && (rawType === 'PENDING' || (!isPayment && pieces === 0));
 
     let typeLabel = 'SUPPLY';
-    let typeColor = '#2563eb'; // Supply - നീല
+    let typeColor = '#2563eb'; // Blue
 
     if (isPayment) {
       typeLabel = 'PAYMENT';
-      typeColor = '#16a34a'; // Payment - പച്ച
+      typeColor = '#16a34a'; // Green
+    } else if (isOldPending) {
+      typeLabel = 'OLD PENDING';
+      typeColor = '#dc2626'; // Red
     } else if (isPending) {
       typeLabel = 'PENDING';
-      typeColor = '#d97706'; // Pending - ഓറഞ്ച്
+      typeColor = '#d97706'; // Orange
     }
 
     let detailsText = '';
     if (isPayment) {
       detailsText = item.method || 'Payment';
+    } else if (isOldPending) {
+      detailsText = 'Old Pending Balance';
     } else if (isPending) {
       detailsText = 'Pending Balance';
     } else {
@@ -568,9 +635,11 @@ function getActiveLedger(ledgerList) {
 
   chronological.forEach((item, index) => {
     const amt = Number(item.amount) || 0;
-    if (item.type === 'SUPPLY') {
+    const rawType = String(item.type || '').trim().toUpperCase();
+
+    if (rawType === 'SUPPLY' || rawType === 'PENDING' || rawType === 'OLD PENDING') {
       runningBalance += amt;
-    } else if (item.type === 'PAYMENT') {
+    } else if (rawType === 'PAYMENT') {
       runningBalance -= amt;
     }
 
@@ -673,13 +742,20 @@ async function downloadStatementPDF(storeId) {
 
     const tableRows = ledgerList.map(item => {
       const itemPieces = Number(item.pieces) || 0;
-      const isPayment = item.type === 'PAYMENT';
-      const isPending = item.type === 'PENDING' || (!isPayment && itemPieces === 0);
+      const rawType = String(item.type || '').trim().toUpperCase();
+      const noteText = String(item.note || '').toLowerCase();
 
-      const typeLabel = isPayment ? 'PAYMENT' : (isPending ? 'PENDING' : 'SUPPLY');
+      const isPayment = rawType === 'PAYMENT';
+      const isOldPending = rawType === 'OLD PENDING' || rawType === 'OLD_PENDING' || noteText.includes('old pending');
+      const isPending = !isOldPending && (rawType === 'PENDING' || (!isPayment && itemPieces === 0));
+
+      const typeLabel = isPayment
+        ? 'PAYMENT'
+        : (isOldPending ? 'OLD PENDING' : (isPending ? 'PENDING' : 'SUPPLY'));
+
       const detailsText = isPayment
         ? (item.method || 'Payment')
-        : (isPending ? 'Pending Balance' : `${itemPieces} pcs @ Rs.${item.rate}`);
+        : (isOldPending ? 'Old Pending Balance' : (isPending ? 'Pending Balance' : `${itemPieces} pcs @ Rs.${item.rate}`));
 
       return [
         item.date || '',
@@ -696,7 +772,22 @@ async function downloadStatementPDF(storeId) {
       body: tableRows,
       theme: 'striped',
       headStyles: { fillColor: [71, 85, 105] },
-      styles: { fontSize: 9 }
+      styles: { fontSize: 9 },
+      didParseCell: function (data) {
+        if (data.section === 'body' && data.column.index === 1) {
+          const val = String(data.cell.raw || '').trim().toUpperCase();
+          data.cell.styles.fontStyle = 'bold';
+          if (val === 'PAYMENT') {
+            data.cell.styles.textColor = [22, 163, 74];   // പച്ച
+          } else if (val === 'OLD PENDING') {
+            data.cell.styles.textColor = [220, 38, 38];   // ചുവപ്പ്
+          } else if (val === 'PENDING') {
+            data.cell.styles.textColor = [217, 119, 6];   // ഓറഞ്ച്
+          } else if (val === 'SUPPLY') {
+            data.cell.styles.textColor = [37, 99, 235];   // നീല
+          }
+        }
+      }
     });
   } else if (pendingAmount === 0) {
     doc.setFontSize(11);
@@ -719,7 +810,6 @@ function pendingAmountChange(storeid) {
   const store = allStores.find(s => Number(s.id) === Number(storeid));
   if (!store) return;
 }
-
 // ==========================================
 // 9. SEND WHATSAPP MESSAGE ONLY (PDF ഇല്ലാതെ)
 // ==========================================
@@ -882,32 +972,5 @@ async function deleteStore(storeId) {
     await fetchStores();
   } catch (err) {
     console.error('Delete Error:', err);
-  }
-}
-
-function togglePendingOnly() {
-  const isPendingOnly = document.getElementById('pendingOnlyToggle').checked;
-  const piecesGroup = document.getElementById('piecesGroup');
-  const rateGroup = document.getElementById('rateGroup');
-  const pandingFields = document.getElementById('pandingFields');
-
-  const txPieces = document.getElementById('txPieces');
-  const txRate = document.getElementById('txRate');
-  const txpanding = document.getElementById('txpanding');
-
-  if (isPendingOnly) {
-    piecesGroup.style.display = 'none';
-    rateGroup.style.display = 'none';
-    pandingFields.style.display = 'block';
-
-    txPieces.value = 0;
-    txRate.value = 0;
-    if (!txpanding.value) txpanding.value = 0;
-  } else {
-    piecesGroup.style.display = 'block';
-    rateGroup.style.display = 'block';
-    pandingFields.style.display = 'none';
-
-    txpanding.value = 0;
   }
 }

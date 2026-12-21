@@ -10,202 +10,8 @@
   <link rel="apple-touch-icon" href="/images/icon-192.png">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-  <style>
-    /* =========================================
-       1. TABS & SCROLLABLE TABLES (Original Theme)
-       ========================================= */
-    .settings-tab {
-      flex: 1;
-      padding: 0.85rem 1rem;
-      border: none;
-      background: transparent;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-      transition: 0.2s;
-    }
-    .settings-tab:hover {
-      background: #f1f5f9;
-      color: var(--primary);
-    }
-    .settings-tab.active {
-      color: var(--primary);
-      background: #ffffff;
-      border-bottom-color: var(--primary);
-    }
-
-    .table-scroll-box {
-      max-height: 360px;
-      overflow-y: auto;
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      -webkit-overflow-scrolling: touch;
-    }
-    .table-scroll-box thead th {
-      position: sticky;
-      top: 0;
-      background: #f8fafc;
-      z-index: 2;
-      box-shadow: 0 1px 0 var(--border);
-    }
-
-    /* Stores Table Column Sizes */
-    .stores-table {
-      width: 100%;
-      table-layout: auto;
-    }
-    .stores-table th:nth-child(1), .stores-table td:nth-child(1) { min-width: 120px; }
-    .stores-table th:nth-child(2), .stores-table td:nth-child(2) { min-width: 115px; }
-    .stores-table th:nth-child(3), .stores-table td:nth-child(3) { min-width: 85px; }
-    .stores-table th:nth-child(4), .stores-table td:nth-child(4) { width: 80px; text-align: right; }
-    .stores-table th:nth-child(5), .stores-table td:nth-child(5) { width: 80px; text-align: right; }
-    .stores-table th:nth-child(6), .stores-table td:nth-child(6) { width: 80px; text-align: right; }
-    .stores-table th:nth-child(7), .stores-table td:nth-child(7) { width: 80px; text-align: center; }
-    .stores-table th:nth-child(8), .stores-table td:nth-child(8) { width: 85px; text-align: center; }
-
-    /* Toolbar Filter Helpers */
-    .stores-toolbar {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 1rem;
-    }
-    .stores-toolbar input {
-      flex: 1;
-      min-width: 0;
-    }
-    .stores-toolbar select {
-      flex: 0 0 140px;
-      padding: 0.7rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-weight: 600;
-    }
-
-    .date-filter-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .date-filter-row input[type="date"] {
-      padding: 0.55rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-
-    /* =========================================
-       2. MOBILE RESPONSIVE (Keeping Original Theme)
-       ========================================= */
-    @media (max-width: 768px) {
-      .container {
-        padding: 0.75rem;
-        margin: 0.5rem auto;
-      }
-
-      /* KPI Grid - 2 columns on phone */
-      .kpi-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.65rem;
-      }
-      .kpi-card {
-        padding: 0.85rem;
-      }
-      .kpi-card h3 {
-        font-size: 1.15rem;
-        margin-top: 4px;
-        word-break: break-word;
-      }
-      .kpi-label {
-        font-size: 0.72rem;
-      }
-
-      /* Settings Tabs & Inputs */
-      .settings-tab {
-        padding: 0.7rem 0.5rem;
-        font-size: 0.8rem;
-      }
-      .settings-panel {
-        padding: 1rem !important;
-      }
-      .settings-panel input,
-      .settings-panel button,
-      #lossmodal input,
-      #lossmodal button {
-        width: 100% !important;
-        box-sizing: border-box;
-      }
-
-      /* Search + All Stores side by side on phone */
-      .stores-toolbar {
-        display: grid !important;
-        grid-template-columns: 1fr 122px;
-        gap: 6px !important;
-      }
-      .stores-toolbar select {
-        width: 100% !important;
-        font-size: 0.78rem;
-        padding: 0.55rem 0.35rem;
-      }
-
-      /* Loss / Profit / Ledger Filters */
-      .toolbar {
-        flex-direction: column;
-        align-items: stretch !important;
-        gap: 8px !important;
-      }
-      .toolbar input[type="text"] {
-        width: 100% !important;
-        min-width: 0 !important;
-        box-sizing: border-box;
-      }
-      .date-filter-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr auto;
-        width: 100%;
-        gap: 6px;
-      }
-      .date-filter-row input[type="date"] {
-        width: 100% !important;
-        min-width: 0;
-        font-size: 0.75rem;
-        padding: 0.45rem 0.3rem;
-        box-sizing: border-box;
-      }
-
-      /* Tables */
-      .table-scroll-box {
-        max-height: 320px;
-      }
-      .ledger-table {
-        font-size: 0.8rem;
-        min-width: 500px;
-      }
-      .ledger-table th,
-      .ledger-table td {
-        padding: 0.55rem 0.45rem;
-        white-space: nowrap;
-      }
-
-      /* Modals */
-      .modal-content {
-        width: 96% !important;
-        max-width: 96% !important;
-        max-height: 92vh;
-        overflow-y: auto;
-        padding: 1rem;
-        box-sizing: border-box;
-      }
-      .form-row {
-        grid-template-columns: 1fr;
-        gap: 0.5rem;
-      }
-    }
-  </style>
 </head>
 <body>
 
@@ -244,7 +50,7 @@
           Default Pack Price
         </button>
         <button type="button" class="settings-tab" id="tabRecordLoss" onclick="switchSettingsTab('recordLoss')">
-          Record Loss
+          Record Expense
         </button>
       </div>
 
@@ -268,29 +74,56 @@
       <div id="panelRecordLoss" class="settings-panel" style="padding: 1.25rem; display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
           <div>
-            <span class="kpi-label">Record Loss</span>
+            <span class="kpi-label">Record Expense</span>
             <p style="font-size: 0.85rem; color: var(--muted); margin-top: 4px;">
               Log any damaged, expired, or lost stock along with a brief reason.
             </p>
           </div>
           <div class="lossmodal" id="lossmodal" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <input type="number" id="lossinput" placeholder="Loss Amount" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;">
-            <input type="text" id="lossreason" placeholder="Enter Loss Reason" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 220px; font-weight: 700;">
-            <button class="btn-primary" onclick="saveloss()" style="padding: 0.6rem 1.2rem;">Save Loss</button>
+            <input type="number" id="lossinput" placeholder="Expense Amount" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 130px; font-weight: 700;">
+            <input type="text" id="lossreason" placeholder="Enter Expense Reason" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; width: 220px; font-weight: 700;">
+            <button class="btn-primary" onclick="saveloss()" style="padding: 0.6rem 1.2rem;">Save Expense</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 2. OVERALL SUMMARY KPIs -->
-    <h3 style="margin-bottom: 0.75rem; color: var(--primary);">Overall Business Summary (Including Deleted Stores)</h3>
+    <!-- 2. OVERALL SUMMARY HEADER & ACTION BAR -->
+    <div class="summary-header-bar">
+      <div class="summary-header-title">
+        <h3>Overall Business Summary</h3>
+        <small>Including Deleted Stores & Expense Records</small>
+      </div>
+      <div class="report-actions-group">
+        <input type="month" id="globalMonthFilter" class="month-filter-input" onchange="applyGlobalMonthFilter()" title="Filter KPIs by Month">
+        <button type="button" class="btn-sm" onclick="clearGlobalMonthFilter()" style="padding: 0.56rem 0.9rem;">All Months</button>
+        <button type="button" class="btn-exec-dark" onclick="openGraphModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          Graphs
+        </button>
+        <button type="button" class="btn-primary" onclick="downloadFullCompanyPDF()" style="padding: 0.58rem 1rem; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Full Company PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- 2.5. KPI CARDS -->
     <div class="kpi-grid">
       <div class="kpi-card" onclick="toggleprofitHistory()" style="cursor: pointer;" title="Click to view Profit History">
         <span class="kpi-label">Total Profit</span>
         <h3 id="setTotalProfit" style="color: green;">₹0</h3>
       </div>
       <div class="kpi-card" onclick="toggleLossHistory()" style="cursor: pointer;" title="Click to view Loss History">
-        <span class="kpi-label">Total Loss </span>
+        <span class="kpi-label">Total Expense</span>
         <h3 id="setTotalLoss" style="color: orange;">₹0</h3>
       </div>
     </div>
@@ -314,9 +147,10 @@
     </div>
 
     <!-- 3. FILTER & STORE MANAGEMENT TABLE -->
-    <div class="kpi-card">
+    <div class="kpi-card section-card">
       <div class="toolbar stores-toolbar">
         <input type="text" id="settingsSearch" placeholder="Search store, owner, location..." onkeyup="renderSettingsTable()">
+        <input type="month" id="storesMonthFilter" class="month-filter-input" onchange="renderSettingsTable()" title="Filter by activity month">
         <select id="statusFilter" onchange="renderSettingsTable()">
           <option value="ALL">All Stores</option>
           <option value="PENDING">Pending Only</option>
@@ -347,10 +181,10 @@
     </div>
 
     <!-- 4. LOSS HISTORY TABLE -->
-    <div class="kpi-card" id="lossHistoryCard" style="margin-top: 1.5rem; display: none;">
+    <div class="kpi-card section-card" id="lossHistoryCard" style="display: none;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 10px;">
         <div>
-          <h3 style="margin: 0; color: var(--primary);">Loss History</h3>
+          <h3 style="margin: 0; color: var(--primary);">Expense History</h3>
           <small id="filteredLossSummary" style="color: var(--muted); font-weight: 600;">Showing: 0 records | Total: ₹0</small>
         </div>
         <button class="btn-sm" onclick="toggleLossHistory()">Close</button>
@@ -359,8 +193,9 @@
       <div class="toolbar" style="margin-bottom: 1rem; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
         <input type="text" id="lossSearch" placeholder="Search loss reason..." onkeyup="applyLossFilters()" style="flex: 1; min-width: 180px; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;">
         <div class="date-filter-row">
-          <input type="date" id="lossDateFrom" onchange="applyLossFilters()" title="From Date">
-          <input type="date" id="lossDateTo" onchange="applyLossFilters()" title="To Date">
+          <input type="month" id="lossMonthFilter" onchange="onMonthInputChange('loss')" title="Filter by Month">
+          <input type="date" id="lossDateFrom" onchange="onDateInputChange('loss')" title="From Date">
+          <input type="date" id="lossDateTo" onchange="onDateInputChange('loss')" title="To Date">
           <button class="btn-sm" onclick="clearLossFilters()" style="padding: 0.55rem 0.85rem;">Clear</button>
         </div>
       </div>
@@ -383,7 +218,7 @@
     </div>
 
     <!-- 5. PROFIT HISTORY TABLE -->
-    <div class="kpi-card" id="profitHistoryCard" style="margin-top: 1.5rem; display: none;">
+    <div class="kpi-card section-card" id="profitHistoryCard" style="display: none;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 10px;">
         <div>
           <h3 style="margin: 0; color: green;">Profit History (Payments - Loss)</h3>
@@ -395,8 +230,9 @@
       <div class="toolbar" style="margin-bottom: 1rem; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
         <input type="text" id="profitSearch" placeholder="Search store name, note..." onkeyup="applyProfitFilters()" style="flex: 1; min-width: 180px; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;">
         <div class="date-filter-row">
-          <input type="date" id="profitDateFrom" onchange="applyProfitFilters()" title="From Date">
-          <input type="date" id="profitDateTo" onchange="applyProfitFilters()" title="To Date">
+          <input type="month" id="profitMonthFilter" onchange="onMonthInputChange('profit')" title="Filter by Month">
+          <input type="date" id="profitDateFrom" onchange="onDateInputChange('profit')" title="From Date">
+          <input type="date" id="profitDateTo" onchange="onDateInputChange('profit')" title="To Date">
           <button class="btn-sm" onclick="clearProfitFilters()" style="padding: 0.55rem 0.85rem;">Clear</button>
         </div>
       </div>
@@ -422,6 +258,62 @@
   </div>
 
   <!-- ================= MODALS ================= -->
+
+  <!-- Executive Graphs Modal -->
+  <div id="companyGraphModal" class="modal">
+    <div class="modal-content exec-modal-content">
+      <div class="exec-modal-header">
+        <div>
+          <h3>Company Analytics & Visual Report</h3>
+          <span class="exec-modal-subtitle" id="graphModalSubtitle">All Time Overview</span>
+        </div>
+        <button type="button" class="exec-modal-close" onclick="closeModal('companyGraphModal')" aria-label="Close">×</button>
+      </div>
+      <div class="exec-modal-body">
+        <div class="exec-kpi-strip">
+          <div class="exec-mini-kpi" style="border-top-color: #3b82f6;">
+            <span>Billed</span>
+            <strong id="gKpiBilled">₹0</strong>
+          </div>
+          <div class="exec-mini-kpi" style="border-top-color: #16a34a;">
+            <span>Received</span>
+            <strong id="gKpiPaid" style="color: #16a34a;">₹0</strong>
+          </div>
+          <div class="exec-mini-kpi" style="border-top-color: #ef4444;">
+            <span>Pending</span>
+            <strong id="gKpiPending" style="color: #ef4444;">₹0</strong>
+          </div>
+          <div class="exec-mini-kpi" style="border-top-color: #f59e0b;">
+            <span>Loss / Exp</span>
+            <strong id="gKpiLoss" style="color: #d97706;">₹0</strong>
+          </div>
+          <div class="exec-mini-kpi" style="border-top-color: #0f172a;">
+            <span>Net Profit</span>
+            <strong id="gKpiProfit">₹0</strong>
+          </div>
+        </div>
+
+        <div class="exec-charts-grid">
+          <div class="exec-chart-card">
+            <h4>Financial Overview (₹)</h4>
+            <div class="exec-chart-box">
+              <canvas id="financialChart"></canvas>
+            </div>
+          </div>
+          <div class="exec-chart-card">
+            <h4>Top Stores: Paid vs Pending (₹)</h4>
+            <div class="exec-chart-box">
+              <canvas id="storesChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="exec-modal-footer">
+        <button type="button" class="btn-sm" onclick="closeModal('companyGraphModal')">Close</button>
+        <button type="button" class="btn-primary" onclick="downloadFullCompanyPDF()" style="padding: 0.55rem 1.1rem;">Download Report PDF</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Edit Store Modal -->
   <div id="editStoreModal" class="modal">
@@ -596,6 +488,48 @@
       return str;
     }
 
+    function matchesMonth(dateStr, monthVal) {
+      if (!monthVal) return true;
+      const norm = normalizeDateForCompare(dateStr);
+      return norm && norm.startsWith(monthVal);
+    }
+
+    function onMonthInputChange(section) {
+      if (section === 'loss') {
+        if (document.getElementById('lossMonthFilter').value) {
+          document.getElementById('lossDateFrom').value = '';
+          document.getElementById('lossDateTo').value = '';
+        }
+        applyLossFilters();
+      } else if (section === 'profit') {
+        if (document.getElementById('profitMonthFilter').value) {
+          document.getElementById('profitDateFrom').value = '';
+          document.getElementById('profitDateTo').value = '';
+        }
+        applyProfitFilters();
+      } else if (section === 'ledger') {
+        if (document.getElementById('ledgerMonthFilter')?.value) {
+          document.getElementById('ledgerDateFrom').value = '';
+          document.getElementById('ledgerDateTo').value = '';
+        }
+        applyLedgerFilters();
+      }
+    }
+
+    function onDateInputChange(section) {
+      if (section === 'loss') {
+        document.getElementById('lossMonthFilter').value = '';
+        applyLossFilters();
+      } else if (section === 'profit') {
+        document.getElementById('profitMonthFilter').value = '';
+        applyProfitFilters();
+      } else if (section === 'ledger') {
+        const m = document.getElementById('ledgerMonthFilter');
+        if (m) m.value = '';
+        applyLedgerFilters();
+      }
+    }
+
     /* 3. LOAD DATA & UPDATE KPIs */
     async function loadSettingsData() {
       try {
@@ -610,20 +544,7 @@
         allStoresData = Array.isArray(storesData) ? storesData : [];
         allLossesData = Array.isArray(lossesData) ? lossesData : [];
 
-        const totalPieces = allStoresData.reduce((s, x) => s + (Number(x.pieces) || 0), 0);
-        const totalBilled = allStoresData.reduce((s, x) => s + (Number(x.totalPrice) || 0), 0);
-        const totalPaid = allStoresData.reduce((s, x) => s + (Number(x.paidAmount) || 0), 0);
-        const totalPending = allStoresData.reduce((s, x) => s + (Number(x.pendingAmount) || 0), 0);
-        const totalLoss = allLossesData.reduce((s, x) => s + (Number(x.lossAmount || x.amount) || 0), 0);
-        const totalProfit = totalPaid - totalLoss;
-
-        document.getElementById('setTotalProfit').innerText = `₹${totalProfit.toLocaleString('en-IN')}`;
-        document.getElementById('setTotalLoss').innerText = `₹${totalLoss.toLocaleString('en-IN')}`;
-        document.getElementById('setTotalPieces').innerText = `${totalPieces} pcs`;
-        document.getElementById('setTotalBilled').innerText = `₹${totalBilled.toLocaleString('en-IN')}`;
-        document.getElementById('setTotalPaid').innerText = `₹${totalPaid.toLocaleString('en-IN')}`;
-        document.getElementById('setTotalPending').innerText = `₹${totalPending.toLocaleString('en-IN')}`;
-
+        updateKPIs();
         renderSettingsTable();
         applyLossFilters();
         applyProfitFilters();
@@ -632,16 +553,55 @@
       }
     }
 
-    /* 4. STORES TABLE (Render, Edit, Delete) */
+    function applyGlobalMonthFilter() {
+      const m = document.getElementById('globalMonthFilter').value;
+      document.getElementById('storesMonthFilter').value = m;
+      document.getElementById('lossMonthFilter').value = m;
+      document.getElementById('profitMonthFilter').value = m;
+      if (m) {
+        document.getElementById('lossDateFrom').value = '';
+        document.getElementById('lossDateTo').value = '';
+        document.getElementById('profitDateFrom').value = '';
+        document.getElementById('profitDateTo').value = '';
+      }
+      updateKPIs();
+      renderSettingsTable();
+      applyLossFilters();
+      applyProfitFilters();
+    }
+
+    function clearGlobalMonthFilter() {
+      document.getElementById('globalMonthFilter').value = '';
+      applyGlobalMonthFilter();
+    }
+
+    function updateKPIs() {
+      const data = getCompanyReportData();
+      document.getElementById('setTotalProfit').innerText = `₹${data.totalProfit.toLocaleString('en-IN')}`;
+      document.getElementById('setTotalLoss').innerText = `₹${data.totalLoss.toLocaleString('en-IN')}`;
+      document.getElementById('setTotalPieces').innerText = `${data.totalPieces} pcs`;
+      document.getElementById('setTotalBilled').innerText = `₹${data.totalBilled.toLocaleString('en-IN')}`;
+      document.getElementById('setTotalPaid').innerText = `₹${data.totalPaid.toLocaleString('en-IN')}`;
+      document.getElementById('setTotalPending').innerText = `₹${data.totalPending.toLocaleString('en-IN')}`;
+    }
+
+    /* 4. STORES TABLE */
     function renderSettingsTable() {
       const search = document.getElementById('settingsSearch').value.toLowerCase();
       const filter = document.getElementById('statusFilter').value;
+      const monthFilter = document.getElementById('storesMonthFilter').value;
 
       const filtered = allStoresData.filter(s => {
         const matchesSearch = (s.name || '').toLowerCase().includes(search) ||
                               (s.owner || '').toLowerCase().includes(search) ||
                               (s.location || '').toLowerCase().includes(search);
         if (!matchesSearch) return false;
+
+        if (monthFilter) {
+          const ledger = Array.isArray(s.ledger) ? s.ledger : [];
+          const hasActivityInMonth = ledger.some(item => matchesMonth(item.date, monthFilter));
+          if (!hasActivityInMonth) return false;
+        }
 
         const isDeleted = s.status === 'DELETED';
         const pending = Number(s.pendingAmount) || 0;
@@ -756,8 +716,9 @@
         <div class="toolbar" style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
           <input type="text" id="ledgerSearch" placeholder="Search type, note, details..." onkeyup="applyLedgerFilters()" style="flex: 1; min-width: 160px; padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px;">
           <div class="date-filter-row">
-            <input type="date" id="ledgerDateFrom" onchange="applyLedgerFilters()" title="From Date">
-            <input type="date" id="ledgerDateTo" onchange="applyLedgerFilters()" title="To Date">
+            <input type="month" id="ledgerMonthFilter" onchange="onMonthInputChange('ledger')" title="Filter by Month">
+            <input type="date" id="ledgerDateFrom" onchange="onDateInputChange('ledger')" title="From Date">
+            <input type="date" id="ledgerDateTo" onchange="onDateInputChange('ledger')" title="To Date">
             <button class="btn-sm" onclick="clearLedgerFilters()" style="padding: 0.55rem 0.85rem;">Clear</button>
           </div>
         </div>
@@ -790,16 +751,23 @@
 
       const ledgerList = Array.isArray(currentLedgerStore.ledger) ? currentLedgerStore.ledger : [];
       const search = (document.getElementById('ledgerSearch')?.value || '').toLowerCase();
+      const monthVal = document.getElementById('ledgerMonthFilter')?.value || '';
       const fromDate = document.getElementById('ledgerDateFrom')?.value || '';
       const toDate = document.getElementById('ledgerDateTo')?.value || '';
 
       const filtered = ledgerList.filter(item => {
         const pieces = Number(item.pieces) || 0;
-        const isPayment = item.type === 'PAYMENT';
-        const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
-        const typeLabel = isPayment ? 'payment' : (isPending ? 'pending' : 'supply');
-        const detailsText = isPayment ? (item.method || '') : (isPending ? 'pending balance' : `${pieces} pcs @ ${item.rate}`);
+        const rawType = String(item.type || '').trim().toUpperCase();
         const noteText = String(item.note || '').toLowerCase();
+
+        const isPayment = rawType === 'PAYMENT';
+        const isOldPending = rawType === 'OLD PENDING' || rawType === 'OLD_PENDING' || noteText.includes('old pending');
+        const isPending = !isOldPending && (rawType === 'PENDING' || (!isPayment && pieces === 0));
+
+        const typeLabel = isPayment ? 'payment' : (isOldPending ? 'old pending' : (isPending ? 'pending' : 'supply'));
+        const detailsText = isPayment
+          ? (item.method || '')
+          : (isOldPending ? 'old pending balance' : (isPending ? 'pending balance' : `${pieces} pcs @ ${item.rate}`));
 
         const matchesSearch = !search ||
           typeLabel.includes(search) ||
@@ -807,10 +775,11 @@
           noteText.includes(search);
 
         const itemDate = normalizeDateForCompare(item.date);
+        const matchesM = !monthVal || (itemDate && itemDate.startsWith(monthVal));
         const matchesFrom = !fromDate || (itemDate && itemDate >= fromDate);
         const matchesTo = !toDate || (itemDate && itemDate <= toDate);
 
-        return matchesSearch && matchesFrom && matchesTo;
+        return matchesSearch && matchesM && matchesFrom && matchesTo;
       });
 
       const tbody = document.getElementById('ledgerTableBody');
@@ -826,14 +795,21 @@
 
       tbody.innerHTML = filtered.map(item => {
         const pieces = Number(item.pieces) || 0;
-        const isPayment = item.type === 'PAYMENT';
-        const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
+        const rawType = String(item.type || '').trim().toUpperCase();
+        const noteText = String(item.note || '').toLowerCase();
+
+        const isPayment = rawType === 'PAYMENT';
+        const isOldPending = rawType === 'OLD PENDING' || rawType === 'OLD_PENDING' || noteText.includes('old pending');
+        const isPending = !isOldPending && (rawType === 'PENDING' || (!isPayment && pieces === 0));
 
         let typeLabel = 'SUPPLY';
         let typeColor = '#2563eb';
         if (isPayment) {
           typeLabel = 'PAYMENT';
           typeColor = '#16a34a';
+        } else if (isOldPending) {
+          typeLabel = 'OLD PENDING';
+          typeColor = '#dc2626';
         } else if (isPending) {
           typeLabel = 'PENDING';
           typeColor = '#d97706';
@@ -841,7 +817,7 @@
 
         const detailsText = isPayment
           ? (item.method || 'Payment')
-          : (isPending ? 'Pending Balance' : `${pieces} pcs @ ₹${item.rate}`);
+          : (isOldPending ? 'Old Pending Balance' : (isPending ? 'Pending Balance' : `${pieces} pcs @ ₹${item.rate}`));
 
         const originalIndex = ledgerList.indexOf(item);
 
@@ -862,6 +838,7 @@
 
     function clearLedgerFilters() {
       document.getElementById('ledgerSearch').value = '';
+      if (document.getElementById('ledgerMonthFilter')) document.getElementById('ledgerMonthFilter').value = '';
       document.getElementById('ledgerDateFrom').value = '';
       document.getElementById('ledgerDateTo').value = '';
       applyLedgerFilters();
@@ -879,12 +856,18 @@
       if (!item) return;
 
       const pieces = Number(item.pieces) || 0;
-      const isPayment = String(item.type || '').toUpperCase() === 'PAYMENT';
-      const isPending = String(item.type || '').toUpperCase() === 'PENDING' || (!isPayment && pieces === 0);
+      const rawType = String(item.type || '').trim().toUpperCase();
+      const noteText = String(item.note || '').toLowerCase();
+
+      const isPayment = rawType === 'PAYMENT';
+      const isOldPending = rawType === 'OLD PENDING' || rawType === 'OLD_PENDING' || noteText.includes('old pending');
+      const isPending = !isOldPending && (rawType === 'PENDING' || (!isPayment && pieces === 0));
 
       document.getElementById('editLedgerId').value = item.id || index;
       document.getElementById('editLedgerStoreId').value = currentLedgerStore.id;
-      document.getElementById('editLedgerType').value = isPayment ? 'PAYMENT' : (isPending ? 'PENDING' : 'SUPPLY');
+      document.getElementById('editLedgerType').value = isPayment
+        ? 'PAYMENT'
+        : (isOldPending ? 'OLD PENDING' : (isPending ? 'PENDING' : 'SUPPLY'));
       document.getElementById('editLedgerDate').value = item.date || '';
       document.getElementById('editLedgerAmount').value = Number(item.amount) || 0;
       document.getElementById('editLedgerNote').value = item.note || '';
@@ -898,6 +881,10 @@
         supplyFields.style.display = 'none';
         paymentFields.style.display = 'block';
         document.getElementById('editLedgerMethod').value = item.method || 'Cash';
+      } else if (isOldPending) {
+        titleEl.innerText = 'Edit Old Pending Entry';
+        supplyFields.style.display = 'none';
+        paymentFields.style.display = 'none';
       } else if (isPending) {
         titleEl.innerText = 'Edit Pending Entry';
         supplyFields.style.display = 'none';
@@ -913,97 +900,173 @@
       openModal('editLedgerModal');
     }
 
-    document.getElementById('editLedgerForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const id = document.getElementById('editLedgerId').value;
-      const type = document.getElementById('editLedgerType').value;
+    function loadLogoImage(url) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'Anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
 
-      const payload = {
-        storeId: document.getElementById('editLedgerStoreId').value,
-        type,
-        date: document.getElementById('editLedgerDate').value,
-        pieces: type === 'SUPPLY' ? (Number(document.getElementById('editLedgerPieces').value) || 0) : 0,
-        rate: type === 'SUPPLY' ? (Number(document.getElementById('editLedgerRate').value) || 0) : 0,
-        method: type === 'PAYMENT' ? document.getElementById('editLedgerMethod').value : '',
-        amount: Number(document.getElementById('editLedgerAmount').value) || 0,
-        note: document.getElementById('editLedgerNote').value
-      };
+    function getActiveLedger(ledgerList) {
+      if (!Array.isArray(ledgerList) || ledgerList.length === 0) return [];
 
-      try {
-        const res = await fetch(`/api/ledger/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (res.ok) {
-          alert('Entry updated successfully!');
-          closeModal('editLedgerModal');
-          closeModal('ledgerModal');
-          await loadSettingsData();
-        } else {
-          alert(data.error || 'Update failed!');
+      const chronological = [...ledgerList].reverse();
+      let runningBalance = 0;
+      let lastClearedIndex = -1;
+
+      chronological.forEach((item, index) => {
+        const amt = Number(item.amount) || 0;
+        const rawType = String(item.type || '').trim().toUpperCase();
+        if (rawType === 'SUPPLY' || rawType === 'PENDING' || rawType === 'OLD PENDING' || rawType === 'OLD_PENDING') {
+          runningBalance += amt;
+        } else if (rawType === 'PAYMENT') {
+          runningBalance -= amt;
         }
-      } catch (err) {
-        console.error('Update Ledger Error:', err);
-        alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
-      }
-    });
 
-    function downloadStatementPDF(storeId) {
+        if (runningBalance <= 0) {
+          runningBalance = 0;
+          lastClearedIndex = index;
+        }
+      });
+
+      const activeEntries = chronological.slice(lastClearedIndex + 1);
+      return activeEntries.reverse();
+    }
+
+    async function downloadStatementPDF(storeId) {
       const store = allStoresData.find(s => String(s.id).trim() === String(storeId).trim());
       if (!store) return;
 
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
+      const dateStr = new Date().toLocaleDateString('en-IN');
 
-      doc.setFontSize(16);
-      doc.text(`${store.name} - Account Statement`, 14, 18);
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 35, 'F');
+
+      const logoImg = await loadLogoImage('/images/logo.png');
+
+      if (logoImg) {
+        doc.addImage(logoImg, 'PNG', 14, 7, 75, 21);
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(15);
+        doc.setFont('helvetica', 'bold');
+        doc.text('BILLING STATEMENT', 100, 20);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Date: ${dateStr}`, 100, 26);
+      } else {
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(18);
+        doc.setFont('helvetica', 'bold');
+        doc.text('BILLING STATEMENT', 14, 18);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Date: ${dateStr}`, 14, 26);
+      }
+
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(store.name.toUpperCase(), 14, 48);
 
       doc.setFontSize(10);
-      doc.text(`Owner: ${store.owner || '-'} | Phone: ${store.phone || '-'}`, 14, 25);
-      doc.text(`Location: ${store.location || '-'}`, 14, 31);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Owner: ${store.owner}`, 14, 55);
+      doc.text(`Location: ${store.location || 'Kerala'}`, 14, 61);
+      doc.text(`Phone: +${store.phone}`, 14, 67);
 
-      const pending = Number(store.pendingAmount) || 0;
-      doc.text(
-        `Total: Rs.${(Number(store.totalPrice) || 0).toLocaleString('en-IN')}  |  Paid: Rs.${(Number(store.paidAmount) || 0).toLocaleString('en-IN')}  |  Pending: Rs.${pending.toLocaleString('en-IN')}`,
-        14,
-        38
-      );
-
-      const ledgerList = Array.isArray(store.ledger) ? store.ledger : [];
-      const tableRows = ledgerList.map(item => {
-        const pieces = Number(item.pieces) || 0;
-        const isPayment = item.type === 'PAYMENT';
-        const isPending = item.type === 'PENDING' || (!isPayment && pieces === 0);
-
-        const typeLabel = isPayment ? 'PAYMENT' : (isPending ? 'PENDING' : 'SUPPLY');
-        const detailsText = isPayment
-          ? (item.method || 'Payment')
-          : (isPending ? 'Pending Balance' : `${pieces} pcs @ Rs.${item.rate}`);
-
-        return [
-          item.date || '',
-          typeLabel,
-          detailsText,
-          `Rs.${(Number(item.amount) || 0).toLocaleString('en-IN')}`,
-          item.note || ''
-        ];
-      });
+      const pieces = Number(store.pieces) || 0;
+      const totalPrice = Number(store.totalPrice) || 0;
+      const paidAmount = Number(store.paidAmount) || 0;
+      const pendingAmount = Number(store.pendingAmount) || 0;
 
       doc.autoTable({
-        startY: 44,
-        head: [['Date', 'Type', 'Details', 'Amount', 'Note']],
-        body: tableRows.length ? tableRows : [['-', '-', 'No transactions yet', '-', '-']],
+        startY: 75,
+        head: [['Supplied Pieces', 'Total Billed', 'Paid Amount', 'Pending Balance']],
+        body: [[
+          `${pieces} pcs`,
+          `Rs. ${totalPrice.toLocaleString('en-IN')}`,
+          `Rs. ${paidAmount.toLocaleString('en-IN')}`,
+          `Rs. ${pendingAmount.toLocaleString('en-IN')}`
+        ]],
         theme: 'grid',
-        headStyles: { fillColor: [15, 23, 42] },
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
+        styles: { fontSize: 10, cellPadding: 4 }
       });
 
-      const safeName = String(store.name || 'store').replace(/\s+/g, '_');
-      doc.save(`${safeName}_statement.pdf`);
+      const rawLedger = Array.isArray(store.ledger) ? store.ledger : [];
+      const ledgerList = getActiveLedger(rawLedger);
+
+      if (ledgerList.length > 0) {
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Recent Transaction History (Since Last Clearance):', 14, doc.lastAutoTable.finalY + 12);
+
+        const tableRows = ledgerList.map(item => {
+          const itemPieces = Number(item.pieces) || 0;
+          const rawType = String(item.type || '').trim().toUpperCase();
+          const noteText = String(item.note || '').toLowerCase();
+
+          const isPayment = rawType === 'PAYMENT';
+          const isOldPending = rawType === 'OLD PENDING' || rawType === 'OLD_PENDING' || noteText.includes('old pending');
+          const isPending = !isOldPending && (rawType === 'PENDING' || (!isPayment && itemPieces === 0));
+
+          const typeLabel = isPayment
+            ? 'PAYMENT'
+            : (isOldPending ? 'OLD PENDING' : (isPending ? 'PENDING' : 'SUPPLY'));
+
+          const detailsText = isPayment
+            ? (item.method || 'Payment')
+            : (isOldPending ? 'Old Pending Balance' : (isPending ? 'Pending Balance' : `${itemPieces} pcs @ Rs.${item.rate}`));
+
+          return [
+            item.date || '',
+            typeLabel,
+            detailsText,
+            `Rs. ${(Number(item.amount) || 0).toLocaleString('en-IN')}`,
+            item.note || '-'
+          ];
+        });
+
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 16,
+          head: [['Date', 'Type', 'Details', 'Amount', 'Note']],
+          body: tableRows,
+          theme: 'striped',
+          headStyles: { fillColor: [71, 85, 105] },
+          styles: { fontSize: 9 },
+          didParseCell: function (data) {
+            if (data.section === 'body' && data.column.index === 1) {
+              const val = String(data.cell.raw || '').trim().toUpperCase();
+              data.cell.styles.fontStyle = 'bold';
+              if (val === 'PAYMENT') data.cell.styles.textColor = [22, 163, 74];
+              else if (val === 'OLD PENDING') data.cell.styles.textColor = [220, 38, 38];
+              else if (val === 'PENDING') data.cell.styles.textColor = [217, 119, 6];
+              else if (val === 'SUPPLY') data.cell.styles.textColor = [37, 99, 235];
+            }
+          }
+        });
+      } else if (pendingAmount === 0) {
+        doc.setFontSize(11);
+        doc.setTextColor(22, 163, 74);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Account Status: All previous dues are cleared. Pending Balance: Rs. 0', 14, doc.lastAutoTable.finalY + 14);
+      }
+
+      const finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 100) + 15;
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Thank you for your business!', 14, finalY);
+
+      const fileName = `${store.name.replace(/\s+/g, '_')}_Statement_${dateStr.replace(/\//g, '-')}.pdf`;
+      doc.save(fileName);
     }
 
-    /* 6. LOSS HISTORY (Save, Filter, Edit) */
+    /* 6. LOSS HISTORY */
     async function saveloss() {
       const lossAmount = document.getElementById('lossinput').value;
       const lossReason = document.getElementById('lossreason').value;
@@ -1044,6 +1107,7 @@
 
     function applyLossFilters() {
       const search = (document.getElementById('lossSearch')?.value || '').toLowerCase();
+      const monthVal = document.getElementById('lossMonthFilter')?.value || '';
       const fromDate = document.getElementById('lossDateFrom')?.value || '';
       const toDate = document.getElementById('lossDateTo')?.value || '';
 
@@ -1051,9 +1115,10 @@
         const reason = String(item.lossReason || item.reason || '').toLowerCase();
         const matchesSearch = !search || reason.includes(search);
         const itemDate = normalizeDateForCompare(item.date);
+        const matchesM = !monthVal || (itemDate && itemDate.startsWith(monthVal));
         const matchesFrom = !fromDate || (itemDate && itemDate >= fromDate);
         const matchesTo = !toDate || (itemDate && itemDate <= toDate);
-        return matchesSearch && matchesFrom && matchesTo;
+        return matchesSearch && matchesM && matchesFrom && matchesTo;
       });
 
       renderLossHistory(filtered);
@@ -1061,6 +1126,7 @@
 
     function clearLossFilters() {
       document.getElementById('lossSearch').value = '';
+      document.getElementById('lossMonthFilter').value = '';
       document.getElementById('lossDateFrom').value = '';
       document.getElementById('lossDateTo').value = '';
       applyLossFilters();
@@ -1140,7 +1206,7 @@
       }
     });
 
-    /* 7. PROFIT HISTORY (Payments vs Loss) */
+    /* 7. PROFIT HISTORY */
     function toggleprofitHistory() {
       const card = document.getElementById('profitHistoryCard');
       if (!card) return;
@@ -1155,6 +1221,7 @@
 
     function applyProfitFilters() {
       const search = (document.getElementById('profitSearch')?.value || '').toLowerCase();
+      const monthVal = document.getElementById('profitMonthFilter')?.value || '';
       const fromDate = document.getElementById('profitDateFrom')?.value || '';
       const toDate = document.getElementById('profitDateTo')?.value || '';
 
@@ -1194,9 +1261,10 @@
           item.title.toLowerCase().includes(search) ||
           item.note.toLowerCase().includes(search);
         const itemDate = normalizeDateForCompare(item.date);
+        const matchesM = !monthVal || (itemDate && itemDate.startsWith(monthVal));
         const matchesFrom = !fromDate || (itemDate && itemDate >= fromDate);
         const matchesTo = !toDate || (itemDate && itemDate <= toDate);
-        return matchesSearch && matchesFrom && matchesTo;
+        return matchesSearch && matchesM && matchesFrom && matchesTo;
       });
 
       renderProfitHistory(filtered);
@@ -1204,6 +1272,7 @@
 
     function clearProfitFilters() {
       document.getElementById('profitSearch').value = '';
+      document.getElementById('profitMonthFilter').value = '';
       document.getElementById('profitDateFrom').value = '';
       document.getElementById('profitDateTo').value = '';
       applyProfitFilters();
@@ -1253,6 +1322,276 @@
           </tr>
         `;
       }).join('');
+    }
+
+    /* 8. EXECUTIVE GRAPHS MODAL & FULL COMPANY PDF REPORT */
+    let financialChartInstance = null;
+    let storesChartInstance = null;
+
+    function openGraphModal() {
+      openModal('companyGraphModal');
+      renderCompanyGraphs();
+    }
+
+    function getCompanyReportData() {
+      const selectedMonth = document.getElementById('globalMonthFilter')?.value || '';
+      let totalPieces = 0, totalBilled = 0, totalPaid = 0, totalPending = 0;
+
+      const storeRows = allStoresData.map(store => {
+        let sPieces = 0, sBilled = 0, sPaid = 0;
+        if (!selectedMonth) {
+          sPieces = Number(store.pieces) || 0;
+          sBilled = Number(store.totalPrice) || 0;
+          sPaid = Number(store.paidAmount) || 0;
+        } else {
+          const ledger = Array.isArray(store.ledger) ? store.ledger : [];
+          ledger.forEach(item => {
+            if (!matchesMonth(item.date, selectedMonth)) return;
+            const rawType = String(item.type || '').trim().toUpperCase();
+            const amt = Number(item.amount) || 0;
+            if (rawType === 'PAYMENT') {
+              sPaid += amt;
+            } else {
+              sPieces += Number(item.pieces) || 0;
+              sBilled += amt;
+            }
+          });
+        }
+        const sPending = selectedMonth ? (sBilled - sPaid) : (Number(store.pendingAmount) || 0);
+        totalPieces += sPieces;
+        totalBilled += sBilled;
+        totalPaid += sPaid;
+        totalPending += sPending;
+
+        return {
+          name: store.name || 'Unnamed',
+          owner: store.owner || '-',
+          location: store.location || '-',
+          status: store.status || 'ACTIVE',
+          pieces: sPieces,
+          billed: sBilled,
+          paid: sPaid,
+          pending: sPending
+        };
+      }).filter(r => !selectedMonth || r.pieces > 0 || r.billed > 0 || r.paid > 0);
+
+      const filteredLosses = selectedMonth
+        ? allLossesData.filter(l => matchesMonth(l.date, selectedMonth))
+        : allLossesData;
+      const totalLoss = filteredLosses.reduce((s, x) => s + (Number(x.lossAmount || x.amount) || 0), 0);
+      const totalProfit = totalPaid - totalLoss;
+
+      return {
+        selectedMonth,
+        totalPieces,
+        totalBilled,
+        totalPaid,
+        totalPending,
+        totalLoss,
+        totalProfit,
+        storeRows,
+        filteredLosses
+      };
+    }
+
+    function renderCompanyGraphs() {
+      const fCanvas = document.getElementById('financialChart');
+      const sCanvas = document.getElementById('storesChart');
+      if (!fCanvas || !sCanvas || typeof Chart === 'undefined') return;
+
+      const data = getCompanyReportData();
+
+      // Update Modal KPI Strip & Subtitle
+      const sub = document.getElementById('graphModalSubtitle');
+      if (sub) sub.innerText = data.selectedMonth ? `Filtered Period: ${data.selectedMonth}` : 'All Time Business Overview';
+      document.getElementById('gKpiBilled').innerText = `₹${data.totalBilled.toLocaleString('en-IN')}`;
+      document.getElementById('gKpiPaid').innerText = `₹${data.totalPaid.toLocaleString('en-IN')}`;
+      document.getElementById('gKpiPending').innerText = `₹${data.totalPending.toLocaleString('en-IN')}`;
+      document.getElementById('gKpiLoss').innerText = `₹${data.totalLoss.toLocaleString('en-IN')}`;
+      document.getElementById('gKpiProfit').innerText = `₹${data.totalProfit.toLocaleString('en-IN')}`;
+
+      if (financialChartInstance) financialChartInstance.destroy();
+      financialChartInstance = new Chart(fCanvas, {
+        type: 'bar',
+        data: {
+          labels: ['Billed', 'Received', 'Pending', 'Loss/Exp', 'Profit'],
+          datasets: [{
+            label: 'Amount (₹)',
+            data: [data.totalBilled, data.totalPaid, data.totalPending, data.totalLoss, data.totalProfit],
+            backgroundColor: ['#3b82f6', '#16a34a', '#ef4444', '#f59e0b', '#0f172a'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+      const topStores = [...data.storeRows]
+        .sort((a, b) => (b.paid + b.pending) - (a.paid + a.pending))
+        .slice(0, 8);
+
+      if (storesChartInstance) storesChartInstance.destroy();
+      storesChartInstance = new Chart(sCanvas, {
+        type: 'bar',
+        data: {
+          labels: topStores.map(s => s.name.length > 12 ? s.name.slice(0, 12) + '…' : s.name),
+          datasets: [
+            {
+              label: 'Paid (₹)',
+              data: topStores.map(s => s.paid),
+              backgroundColor: '#16a34a',
+              borderRadius: 4
+            },
+            {
+              label: 'Pending (₹)',
+              data: topStores.map(s => Math.max(0, s.pending)),
+              backgroundColor: '#ef4444',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    async function downloadFullCompanyPDF() {
+      const data = getCompanyReportData();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const dateStr = new Date().toLocaleDateString('en-IN');
+      const periodLabel = data.selectedMonth ? `Month: ${data.selectedMonth}` : 'All Time Report';
+
+      // --- 1. HEADER ---
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 34, 'F');
+
+      const logoImg = await loadLogoImage('/images/logo.png');
+      if (logoImg) {
+        doc.addImage(logoImg, 'PNG', 14, 6, 70, 20);
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(14);
+        doc.setFont('helvetica', 'bold');
+        doc.text('FULL COMPANY REPORT', 95, 17);
+        doc.setFontSize(9.5);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`${periodLabel} | Generated: ${dateStr}`, 95, 24);
+      } else {
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('FULL COMPANY REPORT', 14, 17);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`${periodLabel} | Generated: ${dateStr}`, 14, 24);
+      }
+
+      // --- 2. OVERALL SUMMARY TABLE ---
+      doc.autoTable({
+        startY: 42,
+        head: [['Total Pieces', 'Total Billed', 'Total Received', 'Total Pending', 'Total Loss/Exp', 'Net Profit']],
+        body: [[
+          `${data.totalPieces} pcs`,
+          `Rs. ${data.totalBilled.toLocaleString('en-IN')}`,
+          `Rs. ${data.totalPaid.toLocaleString('en-IN')}`,
+          `Rs. ${data.totalPending.toLocaleString('en-IN')}`,
+          `Rs. ${data.totalLoss.toLocaleString('en-IN')}`,
+          `Rs. ${data.totalProfit.toLocaleString('en-IN')}`
+        ]],
+        theme: 'grid',
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontSize: 8.5 },
+        styles: { fontSize: 8.5, cellPadding: 3, halign: 'center' }
+      });
+
+      // --- 3. STORES TABLE ---
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Store-wise Summary:', 14, doc.lastAutoTable.finalY + 10);
+
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 14,
+        head: [['Store Name', 'Location', 'Pieces', 'Billed (Rs.)', 'Paid (Rs.)', 'Pending (Rs.)']],
+        body: data.storeRows.map(r => [
+          r.status === 'DELETED' ? `${r.name} (Deleted)` : r.name,
+          r.location,
+          r.pieces,
+          r.billed.toLocaleString('en-IN'),
+          r.paid.toLocaleString('en-IN'),
+          r.pending.toLocaleString('en-IN')
+        ]),
+        theme: 'striped',
+        headStyles: { fillColor: [71, 85, 105], fontSize: 8.5 },
+        styles: { fontSize: 8 }
+      });
+
+      // --- 4. LOSS / EXPENSE TABLE ---
+      if (data.filteredLosses.length > 0) {
+        let nextY = doc.lastAutoTable.finalY + 10;
+        if (nextY > 250) { doc.addPage(); nextY = 20; }
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Loss / Expense Details:', 14, nextY);
+
+        doc.autoTable({
+          startY: nextY + 4,
+          head: [['Date', 'Reason', 'Amount (Rs.)']],
+          body: data.filteredLosses.map(l => [
+            l.date || '-',
+            l.lossReason || l.reason || '-',
+            (Number(l.lossAmount || l.amount) || 0).toLocaleString('en-IN')
+          ]),
+          theme: 'striped',
+          headStyles: { fillColor: [217, 119, 6], fontSize: 8.5 },
+          styles: { fontSize: 8 }
+        });
+      }
+
+      // --- 5. GRAPHS PAGE (Always rendered cleanly even if modal is closed) ---
+      const modal = document.getElementById('companyGraphModal');
+      const wasClosed = modal && !modal.classList.contains('active');
+      if (wasClosed) modal.classList.add('active');
+      renderCompanyGraphs();
+      await new Promise(r => setTimeout(r, 150));
+
+      const fCanvas = document.getElementById('financialChart');
+      const sCanvas = document.getElementById('storesChart');
+
+      doc.addPage();
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 20, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`COMPANY GRAPHS - ${periodLabel}`, 14, 13);
+
+      if (fCanvas) {
+        doc.setTextColor(30, 41, 59);
+        doc.setFontSize(11);
+        doc.text('1. Financial Overview (Billed vs Paid vs Pending vs Loss vs Profit)', 14, 32);
+        doc.addImage(fCanvas.toDataURL('image/png', 1.0), 'PNG', 14, 36, 182, 90);
+      }
+
+      if (sCanvas) {
+        doc.setTextColor(30, 41, 59);
+        doc.setFontSize(11);
+        doc.text('2. Top Stores: Paid vs Pending', 14, 140);
+        doc.addImage(sCanvas.toDataURL('image/png', 1.0), 'PNG', 14, 144, 182, 90);
+      }
+
+      if (wasClosed) modal.classList.remove('active');
+
+      const fileName = `ExpetBill_Company_Report_${data.selectedMonth || 'All_Time'}_${dateStr.replace(/\//g, '-')}.pdf`;
+      doc.save(fileName);
     }
   </script>
 </body>

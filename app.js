@@ -478,96 +478,113 @@ app.get('/api/losses', requireAuth, async (req, res) => {
   }
 });
 
-// 3. ADD SUPPLY PIECES
-app.post('/api/stores/:id/supply', requireAuth, async (req, res) => {
-  try {
-    const storeId = Number(req.params.id);
-    if (!Number.isFinite(storeId)) {
-      return res.status(400).json({ error: 'Invalid store ID' });
-    }
 
-    const stores = await getAllStores();
-    const store = stores.find((s) => Number(s.id) === storeId);
-    if (!store) return res.status(404).json({ error: 'Store not found' });
-
-    const pieces = Number(req.body.pieces);
-    const rate = Number(req.body.rate);
-    const pending = Number(req.body.pending ?? req.body.panding ?? 0);
-
-    if (!Number.isFinite(pieces) || pieces < 0 || !Number.isFinite(rate) || rate < 0) {
-      return res.status(400).json({ error: 'Pieces and rate must be valid non-negative numbers' });
-    }
-    if (!Number.isFinite(pending) || pending < 0) {
-      return res.status(400).json({ error: 'Pending amount must be a valid non-negative number' });
-    }
-
-    const amount = pieces * rate + pending;
-
-    store.pieces = (Number(store.pieces) || 0) + pieces;
-    store.totalPrice = (Number(store.totalPrice) || 0) + amount;
-    store.ledger = Array.isArray(store.ledger) ? store.ledger : [];
-
-    store.ledger.unshift({
-      id: Date.now(),
-      date: new Date().toISOString().split('T')[0],
-      type: 'SUPPLY',
-      pieces,
-      rate,
-      pending,
-      amount,
-      note: req.body.note || 'Stock Supplied',
-    });
-
-    await sheets.spreadsheets.values.update({
-      spreadsheetId: SPREADSHEET_ID,
-      range: `${SHEET_NAME}!F${store.rowNumber}:I${store.rowNumber}`,
-      valueInputOption: 'RAW',
-      requestBody: {
-        values: [[store.pieces, store.totalPrice, Number(store.paidAmount) || 0, JSON.stringify(store.ledger)]],
-      },
-    });
-
-    res.json({ success: true, store });
-  } catch (error) {
-    console.error('Error updating supply:', error.message);
-    res.status(500).json({ error: error.message || 'Failed to update supply' });
-  }
-});
 
 // 4. RECORD PAYMENT
-app.post('/api/stores/:id/payment', requireAuth, async (req, res) => {
+// 4. RECORD SUPPLY, PENDING & PAYMENT (UNIFIED TRANSACTION)
+app.post('/api/stores/:id/transaction', requireAuth, async (req, res) => {
   try {
-    const stores = await getAllStores();
-    const store = stores.find(s => s.id === Number(req.params.id));
-    if (!store) return res.status(404).json({ error: 'Store not found' });
+    const storeId = String(req.params.id).trim();
+    const pieces = Number(req.body.pieces) || 0;
+    const panding = Number(req.body.panding) || 0;
+    const rate = Number(req.body.rate) || 0;
+    const amount = Number(req.body.amount) || 0;
+    const method = req.body.method || 'UPI / GPay';
+    const note = req.body.note || '';
 
-    const amount = Number(req.body.amount);
-    store.paidAmount += amount;
-    store.ledger.unshift({
-      id: Date.now(),
-      date: new Date().toISOString().split('T')[0],
-      type: 'PAYMENT',
-      method: req.body.method || 'UPI / GPay',
-      amount,
-      note: req.body.note || 'Payment Received',
+    // 1. Google Sheet-ൽ നിന്ന് ഈ സ്റ്റോർ കണ്ടെത്തുക
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${SHEET_NAME}!A2:J`,
     });
 
+    const rows = response.data.values || [];
+    const rowIndex = rows.findIndex(r => String(r[0]).trim() === storeId);
+    if (rowIndex === -1) {
+      return res.status(404).json({ error: 'Store not found' });
+    }
+
+    const row = rows[rowIndex];
+    const sheetRowNumber = rowIndex + 2;
+
+    // നിലവിലുള്ള വാല്യൂകൾ എടുക്കുന്നു
+    let currentPieces = Number(row[5]) || 0;
+    let currentTotalPrice = Number(row[6]) || 0;
+    let currentPaidAmount = Number(row[7]) || 0;
+
+    let ledger = [];
+    try {
+      ledger = row[8] ? JSON.parse(row[8]) : [];
+    } catch (e) {
+      ledger = [];
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+
+    // 2. Supply ഉണ്ടെങ്കിൽ ചേർക്കുക
+    if (pieces > 0) {
+      const supplyAmount = pieces * rate;
+      currentPieces += pieces;
+      currentTotalPrice += supplyAmount;
+      ledger.push({
+        id: Date.now(),
+        date: today,
+        type: 'SUPPLY',
+        pieces,
+        rate,
+        amount: supplyAmount,
+        note: note || 'New Supply',
+      });
+    }
+
+    // 3. Pending Only ഉണ്ടെങ്കിൽ ചേർക്കുക
+    if (panding > 0) {
+      currentTotalPrice += panding;
+      ledger.push({
+        id: Date.now() + 1,
+        date: today,
+        type: 'OLD PENDING',
+        pieces: 0,
+        rate: 0,
+        amount: panding,
+        note: note || 'Pending Balance Added',
+      });
+    }
+
+    // 4. Payment ഉണ്ടെങ്കിൽ ചേർക്കുക
+    if (amount > 0) {
+      currentPaidAmount += amount;
+      ledger.push({
+        id: Date.now() + 2,
+        date: today,
+        type: 'PAYMENT',
+        method,
+        amount,
+        note: note || 'Payment Received',
+      });
+    }
+
+    // 5. Google Sheet-ലേക്ക് F മുതൽ I വരെയുള്ള കോളങ്ങൾ അപ്‌ഡേറ്റ് ചെയ്യുക
     await sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${SHEET_NAME}!F${store.rowNumber}:I${store.rowNumber}`,
+      range: `${SHEET_NAME}!F${sheetRowNumber}:I${sheetRowNumber}`,
       valueInputOption: 'USER_ENTERED',
       requestBody: {
-        values: [[store.pieces, store.totalPrice, store.paidAmount, JSON.stringify(store.ledger)]],
+        values: [[
+          currentPieces,
+          currentTotalPrice,
+          currentPaidAmount,
+          JSON.stringify(ledger)
+        ]],
       },
     });
 
-    res.json({ success: true, store });
-  } catch (error) {
-    console.error('Error recording payment:', error.message);
-    res.status(500).json({ error: error.message || 'Failed to record payment' });
+    res.json({ success: true, message: 'Transaction updated successfully' });
+  } catch (err) {
+    console.error('Transaction Error:', err);
+    res.status(500).json({ error: err.message || 'അപ്‌ഡേറ്റ് ചെയ്യുന്നതിൽ പിശകുണ്ടായി!' });
   }
 });
-
 // 5. EDIT STORE DETAILS (B: Name, C: Owner, D: Phone, E: Location)
 app.put('/api/stores/:id', requireAuth, async (req, res) => {
   try {
