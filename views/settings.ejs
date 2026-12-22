@@ -306,8 +306,16 @@
               <canvas id="storesChart"></canvas>
             </div>
           </div>
+                <!-- Monthly Growth Chart Card -->
+<div class="exec-chart-card" style="margin-top: 1.25rem;">
+  <h4>Monthly Growth Trend (Billed vs Received vs Profit)</h4>
+  <div class="exec-chart-box" style="height: 290px;">
+    <canvas id="growthChart"></canvas>
+  </div>
+</div>
         </div>
       </div>
+
       <div class="exec-modal-footer">
         <button type="button" class="btn-sm" onclick="closeModal('companyGraphModal')">Close</button>
         <button type="button" class="btn-primary" onclick="downloadFullCompanyPDF()" style="padding: 0.55rem 1.1rem;">Download Report PDF</button>
@@ -900,6 +908,57 @@
       openModal('editLedgerModal');
     }
 
+    document.getElementById('editLedgerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const storeId = document.getElementById('editLedgerStoreId').value;
+  const ledgerId = document.getElementById('editLedgerId').value;
+  const type = document.getElementById('editLedgerType').value;
+
+  const payload = {
+    date: document.getElementById('editLedgerDate').value,
+    type: type,
+    amount: Number(document.getElementById('editLedgerAmount').value) || 0,
+    note: document.getElementById('editLedgerNote').value
+  };
+
+  if (type === 'SUPPLY') {
+    payload.pieces = Number(document.getElementById('editLedgerPieces').value) || 0;
+    payload.rate = Number(document.getElementById('editLedgerRate').value) || 0;
+  } else if (type === 'PAYMENT') {
+    payload.method = document.getElementById('editLedgerMethod').value;
+  }
+
+  try {
+    // നിങ്ങളുടെ ബാക്കെൻഡിലെ കൃത്യമായ API URL ഇവിടെ നൽകുക
+    const res = await fetch(`/api/stores/${storeId}/ledger/${ledgerId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      alert('Entry updated successfully!');
+      closeModal('editLedgerModal');
+      await loadSettingsData();
+
+      // Ledger Modal തുറന്നിരിക്കുകയാണെങ്കിൽ അതിലെ ലിസ്റ്റ് ഉടൻ പുതുക്കാൻ:
+      const updatedStore = allStoresData.find(s => String(s.id).trim() === String(storeId).trim());
+      if (updatedStore) {
+        currentLedgerStore = updatedStore;
+        applyLedgerFilters();
+      }
+    } else {
+      alert(data.error || 'Update failed!');
+    }
+  } catch (err) {
+    console.error('Update Ledger Error:', err);
+    alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
+  }
+});
+
     function loadLogoImage(url) {
       return new Promise((resolve) => {
         const img = new Image();
@@ -1327,6 +1386,7 @@
     /* 8. EXECUTIVE GRAPHS MODAL & FULL COMPANY PDF REPORT */
     let financialChartInstance = null;
     let storesChartInstance = null;
+    let growthChartInstance = null;
 
     function openGraphModal() {
       openModal('companyGraphModal');
@@ -1394,75 +1454,326 @@
       };
     }
 
-    function renderCompanyGraphs() {
-      const fCanvas = document.getElementById('financialChart');
-      const sCanvas = document.getElementById('storesChart');
-      if (!fCanvas || !sCanvas || typeof Chart === 'undefined') return;
+ function renderCompanyGraphs() {
+  const fCanvas = document.getElementById('financialChart');
+  const sCanvas = document.getElementById('storesChart');
+  if (!fCanvas || !sCanvas || typeof Chart === 'undefined') return;
 
-      const data = getCompanyReportData();
+  const data = getCompanyReportData();
 
-      // Update Modal KPI Strip & Subtitle
-      const sub = document.getElementById('graphModalSubtitle');
-      if (sub) sub.innerText = data.selectedMonth ? `Filtered Period: ${data.selectedMonth}` : 'All Time Business Overview';
-      document.getElementById('gKpiBilled').innerText = `₹${data.totalBilled.toLocaleString('en-IN')}`;
-      document.getElementById('gKpiPaid').innerText = `₹${data.totalPaid.toLocaleString('en-IN')}`;
-      document.getElementById('gKpiPending').innerText = `₹${data.totalPending.toLocaleString('en-IN')}`;
-      document.getElementById('gKpiLoss').innerText = `₹${data.totalLoss.toLocaleString('en-IN')}`;
-      document.getElementById('gKpiProfit').innerText = `₹${data.totalProfit.toLocaleString('en-IN')}`;
+  // Modal KPI Strip & Subtitle Update
+  const sub = document.getElementById('graphModalSubtitle');
+  if (sub) sub.innerText = data.selectedMonth ? `Filtered Period: ${data.selectedMonth}` : 'All Time Business Overview';
+  document.getElementById('gKpiBilled').innerText = `₹${data.totalBilled.toLocaleString('en-IN')}`;
+  document.getElementById('gKpiPaid').innerText = `₹${data.totalPaid.toLocaleString('en-IN')}`;
+  document.getElementById('gKpiPending').innerText = `₹${data.totalPending.toLocaleString('en-IN')}`;
+  document.getElementById('gKpiLoss').innerText = `₹${data.totalLoss.toLocaleString('en-IN')}`;
+  document.getElementById('gKpiProfit').innerText = `₹${data.totalProfit.toLocaleString('en-IN')}`;
 
-      if (financialChartInstance) financialChartInstance.destroy();
-      financialChartInstance = new Chart(fCanvas, {
-        type: 'bar',
-        data: {
-          labels: ['Billed', 'Received', 'Pending', 'Loss/Exp', 'Profit'],
-          datasets: [{
-            label: 'Amount (₹)',
-            data: [data.totalBilled, data.totalPaid, data.totalPending, data.totalLoss, data.totalProfit],
-            backgroundColor: ['#3b82f6', '#16a34a', '#ef4444', '#f59e0b', '#0f172a'],
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true } }
+  // പൊതുവായ ഫോർമാറ്റിംഗ് (ഉദാ: ₹1,20,000 അല്ലെങ്കിൽ ₹1.2L)
+  const formatINR = (val) => '₹' + Number(val || 0).toLocaleString('en-IN');
+  const formatCompact = (val) => {
+    if (Math.abs(val) >= 100000) return '₹' + (val / 100000).toFixed(1) + 'L';
+    if (Math.abs(val) >= 1000) return '₹' + (val / 1000).toFixed(0) + 'k';
+    return '₹' + val;
+  };
+
+  // --- 1. FINANCIAL OVERVIEW CHART (Clean Rounded Bars) ---
+  if (financialChartInstance) financialChartInstance.destroy();
+  financialChartInstance = new Chart(fCanvas, {
+    type: 'bar',
+    data: {
+      labels: ['Billed', 'Received', 'Pending', 'Loss / Exp', 'Net Profit'],
+      datasets: [{
+        label: 'Amount',
+        data: [data.totalBilled, data.totalPaid, data.totalPending, data.totalLoss, data.totalProfit],
+        backgroundColor: [
+          'rgba(59, 130, 246, 0.85)',  // Billed - Blue
+          'rgba(22, 163, 74, 0.85)',   // Received - Green
+          'rgba(239, 68, 68, 0.85)',   // Pending - Red
+          'rgba(245, 158, 11, 0.85)',  // Loss - Amber
+          'rgba(15, 23, 42, 0.90)'     // Profit - Dark Slate
+        ],
+        borderRadius: 8,
+        borderSkipped: false,
+        barPercentage: 0.58,
+        categoryPercentage: 0.72
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 450, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0f172a',
+          titleFont: { size: 12, weight: 'bold' },
+          bodyFont: { size: 13 },
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: (ctx) => ` ${formatINR(ctx.raw)}`
+          }
         }
-      });
-
-      const topStores = [...data.storeRows]
-        .sort((a, b) => (b.paid + b.pending) - (a.paid + a.pending))
-        .slice(0, 8);
-
-      if (storesChartInstance) storesChartInstance.destroy();
-      storesChartInstance = new Chart(sCanvas, {
-        type: 'bar',
-        data: {
-          labels: topStores.map(s => s.name.length > 12 ? s.name.slice(0, 12) + '…' : s.name),
-          datasets: [
-            {
-              label: 'Paid (₹)',
-              data: topStores.map(s => s.paid),
-              backgroundColor: '#16a34a',
-              borderRadius: 4
-            },
-            {
-              label: 'Pending (₹)',
-              data: topStores.map(s => Math.max(0, s.pending)),
-              backgroundColor: '#ef4444',
-              borderRadius: 4
-            }
-          ]
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: '#475569',
+            font: { size: 11, weight: '600' }
+          }
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: false,
-          scales: { y: { beginAtZero: true } }
+        y: {
+          beginAtZero: true,
+          border: { display: false },
+          grid: { color: '#e2e8f0', borderDash: [4, 4] },
+          ticks: {
+            color: '#64748b',
+            font: { size: 11 },
+            callback: (val) => formatCompact(val)
+          }
         }
-      });
+      }
     }
+  });
+
+  // --- 2. TOP STORES CHART (Horizontal Stacked-Style Comparison) ---
+  const topStores = [...data.storeRows]
+    .sort((a, b) => (b.paid + b.pending) - (a.paid + a.pending))
+    .slice(0, 7);
+
+  if (storesChartInstance) storesChartInstance.destroy();
+  storesChartInstance = new Chart(sCanvas, {
+    type: 'bar',
+    data: {
+      labels: topStores.map(s => s.name.length > 14 ? s.name.slice(0, 14) + '…' : s.name),
+      datasets: [
+        {
+          label: 'Paid',
+          data: topStores.map(s => s.paid),
+          backgroundColor: 'rgba(22, 163, 74, 0.85)',
+          borderRadius: 5,
+          barPercentage: 0.75
+        },
+        {
+          label: 'Pending',
+          data: topStores.map(s => Math.max(0, s.pending)),
+          backgroundColor: 'rgba(239, 68, 68, 0.82)',
+          borderRadius: 5,
+          barPercentage: 0.75
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y', // ഹൊറിസോണ്ടൽ ബാർ (പേരുകൾ വായിക്കാൻ എളുപ്പം)
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 450, easing: 'easeOutQuart' },
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'end',
+          labels: {
+            boxWidth: 10,
+            boxHeight: 10,
+            usePointStyle: true,
+            pointStyle: 'circle',
+            color: '#334155',
+            font: { size: 11, weight: '600' }
+          }
+        },
+        tooltip: {
+          backgroundColor: '#0f172a',
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: (ctx) => ` ${ctx.dataset.label}: ${formatINR(ctx.raw)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          stacked: true,
+          border: { display: false },
+          grid: { color: '#e2e8f0', borderDash: [4, 4] },
+          ticks: {
+            color: '#64748b',
+            font: { size: 10 },
+            callback: (val) => formatCompact(val)
+          }
+        },
+        y: {
+          stacked: true,
+          grid: { display: false },
+          ticks: {
+            color: '#1e293b',
+            font: { size: 11, weight: '600' }
+          }
+        }
+      }
+    }
+  });
+
+  // --- 3. MONTHLY GROWTH TREND CHART (Minimalist Sharp-Line Style) ---
+  const gCanvas = document.getElementById('growthChart');
+  if (gCanvas) {
+    const monthlyMap = {};
+
+    const ensureMonth = (mKey) => {
+      if (!monthlyMap[mKey]) {
+        monthlyMap[mKey] = { billed: 0, paid: 0, loss: 0 };
+      }
+    };
+
+    allStoresData.forEach(store => {
+      const ledger = Array.isArray(store.ledger) ? store.ledger : [];
+      ledger.forEach(item => {
+        const normDate = normalizeDateForCompare(item.date);
+        if (!normDate || normDate.length < 7) return;
+        const mKey = normDate.slice(0, 7);
+        ensureMonth(mKey);
+
+        const rawType = String(item.type || '').trim().toUpperCase();
+        const amt = Number(item.amount) || 0;
+        if (rawType === 'PAYMENT') {
+          monthlyMap[mKey].paid += amt;
+        } else {
+          monthlyMap[mKey].billed += amt;
+        }
+      });
+    });
+
+    allLossesData.forEach(loss => {
+      const normDate = normalizeDateForCompare(loss.date);
+      if (!normDate || normDate.length < 7) return;
+      const mKey = normDate.slice(0, 7);
+      ensureMonth(mKey);
+      monthlyMap[mKey].loss += Number(loss.lossAmount || loss.amount) || 0;
+    });
+
+    const sortedMonths = Object.keys(monthlyMap).sort();
+    const monthLabels = sortedMonths.map(m => {
+      const [y, mo] = m.split('-');
+      const d = new Date(Number(y), Number(mo) - 1, 1);
+      return d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
+    });
+
+    const billedSeries = sortedMonths.map(m => monthlyMap[m].billed);
+    const paidSeries = sortedMonths.map(m => monthlyMap[m].paid);
+    const profitSeries = sortedMonths.map(m => monthlyMap[m].paid - monthlyMap[m].loss);
+
+    if (growthChartInstance) growthChartInstance.destroy();
+    growthChartInstance = new Chart(gCanvas, {
+      type: 'line',
+      data: {
+        labels: monthLabels,
+        datasets: [
+          {
+            label: 'Billed / Growth',
+            data: billedSeries,
+            borderColor: '#ea3924', // ചിത്രത്തിലെ പോലുള്ള ചുവപ്പ് നിറം
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            tension: 0, // വളയാതെ നേരെ ഷാർപ്പ് ആയ ലൈനുകൾ
+            fill: false,
+            pointRadius: 0, // സാധാരണ പോയിന്റുകൾ മറച്ചുവെക്കുന്നു
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#ea3924'
+          },
+          {
+            label: 'Received',
+            data: paidSeries,
+            borderColor: '#56e6b8', // ചിത്രത്തിലെ പോലുള്ള മിന്റ്-പച്ച നിറം
+            backgroundColor: 'transparent',
+            borderWidth: 1.8,
+            tension: 0,
+            fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#56e6b8'
+          },
+          {
+            label: 'Net Profit',
+            data: profitSeries,
+            borderColor: '#0f172a',
+            backgroundColor: 'transparent',
+            borderWidth: 1.5,
+            borderDash: [4, 4],
+            tension: 0,
+            fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#0f172a'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        animation: { duration: 400 },
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'end',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'line',
+              boxWidth: 18,
+              color: '#0f172a',
+              font: { size: 11, weight: '600' }
+            }
+          },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            padding: 10,
+            cornerRadius: 6,
+            callbacks: {
+              label: (ctx) => ` ${ctx.dataset.label}: ₹${Number(ctx.raw || 0).toLocaleString('en-IN')}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false }, // ഗ്രിഡ് ലൈനുകൾ ഒഴിവാക്കുന്നു
+            border: {
+              display: true,
+              color: '#0f172a', // ചിത്രത്തിലെ കറുത്ത X-axis ലൈൻ
+              width: 1.5
+            },
+            ticks: {
+              color: '#0f172a',
+              font: { size: 11, weight: '600' },
+              maxTicksLimit: 12
+            }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { display: false }, // ഗ്രിഡ് ലൈനുകൾ ഒഴിവാക്കുന്നു
+            border: {
+              display: true,
+              color: '#0f172a', // ചിത്രത്തിലെ കറുത്ത Y-axis ലൈൻ
+              width: 1.5
+            },
+            ticks: {
+              color: '#0f172a',
+              font: { size: 11, weight: '600' },
+              maxTicksLimit: 5,
+              callback: (val) => {
+                if (Math.abs(val) >= 100000) return '₹' + (val / 100000).toFixed(1) + 'L';
+                if (Math.abs(val) >= 1000) return '₹' + (val / 1000).toFixed(0) + 'k';
+                return '₹' + val;
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+}
 
     async function downloadFullCompanyPDF() {
       const data = getCompanyReportData();
@@ -1587,6 +1898,18 @@
         doc.text('2. Top Stores: Paid vs Pending', 14, 140);
         doc.addImage(sCanvas.toDataURL('image/png', 1.0), 'PNG', 14, 144, 182, 90);
       }
+
+      const gCanvas = document.getElementById('growthChart');
+if (gCanvas) {
+  doc.addPage();
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, 210, 20, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('MONTHLY GROWTH TREND', 14, 13);
+  doc.addImage(gCanvas.toDataURL('image/png', 1.0), 'PNG', 14, 30, 182, 95);
+}
 
       if (wasClosed) modal.classList.remove('active');
 

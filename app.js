@@ -738,6 +738,104 @@ app.put('/api/loss/:id', async (req, res) => {
 });
 
 
+
+// 7. EDIT LEDGER ENTRY (UPDATE TRANSACTION)
+app.put('/api/stores/:id/ledger/:entryId', requireAuth, async (req, res) => {
+  try {
+    const storeId = String(req.params.id).trim();
+    const entryId = String(req.params.entryId).trim();
+    const { type, date, amount, note, pieces, rate, method } = req.body;
+
+    // 1. Google Sheet-ൽ നിന്ന് സ്റ്റോർ കണ്ടെത്തുക
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${SHEET_NAME}!A2:J`,
+    });
+
+    const rows = response.data.values || [];
+    const rowIndex = rows.findIndex(r => String(r[0]).trim() === storeId);
+    if (rowIndex === -1) {
+      return res.status(404).json({ error: 'Store not found' });
+    }
+
+    const row = rows[rowIndex];
+    const sheetRowNumber = rowIndex + 2;
+
+    let ledger = [];
+    try {
+      ledger = row[8] ? JSON.parse(row[8]) : [];
+    } catch (e) {
+      ledger = [];
+    }
+
+    // 2. എഡിറ്റ് ചെയ്യേണ്ട ലെഡ്ജർ എൻട്രി കണ്ടെത്തുക (id വച്ചോ അല്ലെങ്കിൽ index വച്ചോ)
+    let itemIndex = ledger.findIndex(item => String(item.id) === entryId);
+    if (itemIndex === -1 && /^\d+$/.test(entryId) && Number(entryId) < ledger.length) {
+      itemIndex = Number(entryId);
+    }
+
+    if (itemIndex === -1) {
+      return res.status(404).json({ error: 'Transaction entry not found' });
+    }
+
+    const existing = ledger[itemIndex];
+    const normalizedType = String(type || existing.type || '').trim().toUpperCase();
+
+    // 3. എൻട്രി അപ്‌ഡേറ്റ് ചെയ്യുക
+    const updatedItem = {
+      ...existing,
+      date: date || existing.date,
+      type: normalizedType,
+      amount: Number(amount) || 0,
+      note: note !== undefined ? note : (existing.note || '')
+    };
+
+    if (normalizedType === 'PAYMENT') {
+      updatedItem.method = method || existing.method || 'Cash';
+    } else if (normalizedType === 'SUPPLY') {
+      updatedItem.pieces = Number(pieces) || 0;
+      updatedItem.rate = Number(rate) || 0;
+    }
+
+    ledger[itemIndex] = updatedItem;
+
+    // 4. പുതിയ ലെഡ്ജർ പ്രകാരം Total Pieces, Total Price, Paid Amount എന്നിവ വീണ്ടും കണക്കാക്കുക
+    let totalPieces = 0;
+    let totalPrice = 0;
+    let totalPaid = 0;
+
+    ledger.forEach(item => {
+      const t = String(item.type || '').trim().toUpperCase();
+      const amt = Number(item.amount) || 0;
+      if (t === 'PAYMENT') {
+        totalPaid += amt;
+      } else {
+        totalPieces += Number(item.pieces) || 0;
+        totalPrice += amt;
+      }
+    });
+
+    // 5. Google Sheet-ലേക്ക് F മുതൽ I വരെയുള്ള കോളങ്ങൾ അപ്‌ഡേറ്റ് ചെയ്യുക
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${SHEET_NAME}!F${sheetRowNumber}:I${sheetRowNumber}`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: {
+        values: [[
+          totalPieces,
+          totalPrice,
+          totalPaid,
+          JSON.stringify(ledger)
+        ]],
+      },
+    });
+
+    res.json({ success: true, message: 'Transaction updated successfully' });
+  } catch (err) {
+    console.error('Update Ledger Error:', err);
+    res.status(500).json({ error: err.message || 'Failed to update transaction' });
+  }
+});
 app.listen(PORT, () => {
   console.log(`Executive Billing System running at http://localhost:${PORT}`);
 });
