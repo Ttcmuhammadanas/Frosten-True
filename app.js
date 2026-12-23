@@ -619,6 +619,38 @@ app.put('/api/stores/:id', requireAuth, async (req, res) => {
   }
 });
 
+// 6.5. RESTORE DELETED STORE (Set status back to ACTIVE)
+app.put('/api/stores/:id/restore', requireAuth, async (req, res) => {
+  try {
+    const storeId = String(req.params.id).trim();
+
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${SHEET_NAME}!A2:J`,
+    });
+
+    const rows = response.data.values || [];
+    const rowIndex = rows.findIndex(r => String(r[0]).trim() === storeId);
+    if (rowIndex === -1) {
+      return res.status(404).json({ error: 'Store not found' });
+    }
+
+    const sheetRowNumber = rowIndex + 2;
+
+    // Column J (status) വീണ്ടും 'ACTIVE' ആക്കി മാറ്റുന്നു
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${SHEET_NAME}!J${sheetRowNumber}`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: { values: [['ACTIVE']] },
+    });
+
+    res.json({ success: true, message: 'Store restored successfully' });
+  } catch (error) {
+    console.error('Error restoring store:', error.message);
+    res.status(500).json({ error: error.message || 'Failed to restore store' });
+  }
+});
 // 6. DELETE STORE
 app.delete('/api/stores/:id', requireAuth, async (req, res) => {
   try {

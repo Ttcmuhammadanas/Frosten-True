@@ -306,13 +306,24 @@
               <canvas id="storesChart"></canvas>
             </div>
           </div>
+
+
+          <!-- Daily Growth Chart Card -->
+      <div class="exec-chart-card" style="margin-top: 1.25rem;">
+           <h4 id="dailyChartTitle">Daily Trend (Billed vs Received vs Profit)</h4>
+         <div class="exec-chart-box" style="height: 290px;">
+          <canvas id="dailyChart"></canvas>
+        </div>
+      </div>
                 <!-- Monthly Growth Chart Card -->
-<div class="exec-chart-card" style="margin-top: 1.25rem;">
-  <h4>Monthly Growth Trend (Billed vs Received vs Profit)</h4>
-  <div class="exec-chart-box" style="height: 290px;">
-    <canvas id="growthChart"></canvas>
-  </div>
-</div>
+      <div class="exec-chart-card" style="margin-top: 1.25rem;">
+         <h4>Monthly Growth Trend (Billed vs Received vs Profit)</h4>
+          <div class="exec-chart-box" style="height: 290px;">
+           <canvas id="growthChart"></canvas>
+      </div>
+      </div>
+
+
         </div>
       </div>
 
@@ -646,7 +657,10 @@
             <td>${statusBadge}</td>
             <td>
               <button class="btn-sm" onclick="openEditModal('${s.id}')">Edit</button>
-              ${isDeleted ? `<button class="btn-sm btn-danger-outline" onclick="permanentDelete('${s.id}')">Remove Forever</button>` : ''}
+              ${isDeleted ? `
+                <button class="btn-sm" style="border-color: #bbf7d0; color: #16a34a; background: #f0fdf4;" onclick="restoreStore('${s.id}')">Restore</button>
+                <button class="btn-sm btn-danger-outline" onclick="permanentDelete('${s.id}')">Remove Forever</button>
+              ` : ''}
             </td>
           </tr>
         `;
@@ -830,19 +844,48 @@
         const originalIndex = ledgerList.indexOf(item);
 
         return `
-          <tr>
+         <tr>
             <td>${item.date}</td>
             <td><strong style="color: ${typeColor};">${typeLabel}</strong></td>
             <td>${detailsText}</td>
             <td>₹${(Number(item.amount) || 0).toLocaleString('en-IN')}</td>
             <td>${item.note || ''}</td>
             <td>
-              <button class="btn-sm" onclick="openEditLedgerModal(${originalIndex})">Edit</button>
+              <button class="btn-sm" onclick="openEditLedgerModal(${originalIndex})" title="Edit" aria-label="Edit" style="display: inline-flex; align-items: center; justify-content: center; padding: 0.45rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </button>
             </td>
           </tr>
         `;
       }).join('');
     }
+
+
+    async function restoreStore(id) {
+  if (!confirm('Are you sure you want to restore this store?')) return;
+
+  try {
+    const res = await fetch(`/api/stores/${id}/restore`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' }
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      alert('Store restored successfully!');
+      loadSettingsData(); // ടേബിളും KPI-കളും അപ്‌ഡേറ്റ് ചെയ്യുന്നു
+    } else {
+      alert(data.error || 'Failed to restore store!');
+    }
+  } catch (err) {
+    console.error('Restore Error:', err);
+    alert('സെർവറുമായി ബന്ധപ്പെടാൻ സാധിച്ചില്ല.');
+  }
+}
 
     function clearLedgerFilters() {
       document.getElementById('ledgerSearch').value = '';
@@ -1387,6 +1430,7 @@
     let financialChartInstance = null;
     let storesChartInstance = null;
     let growthChartInstance = null;
+    let dailyChartInstance = null;
 
     function openGraphModal() {
       openModal('companyGraphModal');
@@ -1773,149 +1817,450 @@
       }
     });
   }
+
+
+  // --- 4. DAILY TREND CHART (Minimalist Sharp-Line Style) ---
+  const dCanvas = document.getElementById('dailyChart');
+  if (dCanvas) {
+    const dailyMap = {};
+    const selectedMonth = document.getElementById('globalMonthFilter')?.value || '';
+
+    const ensureDay = (dKey) => {
+      if (!dailyMap[dKey]) {
+        dailyMap[dKey] = { billed: 0, paid: 0, loss: 0 };
+      }
+    };
+
+    allStoresData.forEach(store => {
+      const ledger = Array.isArray(store.ledger) ? store.ledger : [];
+      ledger.forEach(item => {
+        const dKey = normalizeDateForCompare(item.date); // "YYYY-MM-DD"
+        if (!dKey || dKey.length < 10) return;
+        if (selectedMonth && !dKey.startsWith(selectedMonth)) return;
+
+        ensureDay(dKey);
+        const rawType = String(item.type || '').trim().toUpperCase();
+        const amt = Number(item.amount) || 0;
+        if (rawType === 'PAYMENT') {
+          dailyMap[dKey].paid += amt;
+        } else {
+          dailyMap[dKey].billed += amt;
+        }
+      });
+    });
+
+    allLossesData.forEach(loss => {
+      const dKey = normalizeDateForCompare(loss.date);
+      if (!dKey || dKey.length < 10) return;
+      if (selectedMonth && !dKey.startsWith(selectedMonth)) return;
+
+      ensureDay(dKey);
+      dailyMap[dKey].loss += Number(loss.lossAmount || loss.amount) || 0;
+    });
+
+    let sortedDays = Object.keys(dailyMap).sort();
+    // Month filter ഇല്ലെങ്കിൽ അവസാനത്തെ 30 ദിവസങ്ങൾ മാത്രം കാണിക്കുക (ക്ലീൻ ആയിരിക്കാൻ)
+    if (!selectedMonth && sortedDays.length > 30) {
+      sortedDays = sortedDays.slice(-30);
+    }
+
+    const titleEl = document.getElementById('dailyChartTitle');
+    if (titleEl) {
+      titleEl.innerText = selectedMonth
+        ? `Daily Trend (${selectedMonth})`
+        : 'Daily Trend (Last 30 Active Days)';
+    }
+
+    const dayLabels = sortedDays.map(d => {
+      const [y, mo, da] = d.split('-');
+      const dt = new Date(Number(y), Number(mo) - 1, Number(da));
+      return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }); // ഉദാ: "23 Dec"
+    });
+
+    const dBilled = sortedDays.map(d => dailyMap[d].billed);
+    const dPaid = sortedDays.map(d => dailyMap[d].paid);
+    const dProfit = sortedDays.map(d => dailyMap[d].paid - dailyMap[d].loss);
+
+    if (dailyChartInstance) dailyChartInstance.destroy();
+    dailyChartInstance = new Chart(dCanvas, {
+      type: 'line',
+      data: {
+        labels: dayLabels,
+        datasets: [
+          {
+            label: 'Billed',
+            data: dBilled,
+            borderColor: '#ea3924', // ചുവപ്പ് ഷാർപ്പ് ലൈൻ
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            tension: 0,
+            fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#ea3924'
+          },
+          {
+            label: 'Received',
+            data: dPaid,
+            borderColor: '#56e6b8', // മിന്റ് പച്ച ഷാർപ്പ് ലൈൻ
+            backgroundColor: 'transparent',
+            borderWidth: 1.8,
+            tension: 0,
+            fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#56e6b8'
+          },
+          {
+            label: 'Net Profit',
+            data: dProfit,
+            borderColor: '#0f172a',
+            backgroundColor: 'transparent',
+            borderWidth: 1.5,
+            borderDash: [4, 4],
+            tension: 0,
+            fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#0f172a'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        animation: { duration: 400 },
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'end',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'line',
+              boxWidth: 18,
+              color: '#0f172a',
+              font: { size: 11, weight: '600' }
+            }
+          },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            padding: 10,
+            cornerRadius: 6,
+            callbacks: {
+              label: (ctx) => ` ${ctx.dataset.label}: ₹${Number(ctx.raw || 0).toLocaleString('en-IN')}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { display: true, color: '#0f172a', width: 1.5 },
+            ticks: {
+              color: '#0f172a',
+              font: { size: 10, weight: '600' },
+              maxTicksLimit: 10
+            }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { display: false },
+            border: { display: true, color: '#0f172a', width: 1.5 },
+            ticks: {
+              color: '#0f172a',
+              font: { size: 11, weight: '600' },
+              maxTicksLimit: 5,
+              callback: (val) => {
+                if (Math.abs(val) >= 100000) return '₹' + (val / 100000).toFixed(1) + 'L';
+                if (Math.abs(val) >= 1000) return '₹' + (val / 1000).toFixed(0) + 'k';
+                return '₹' + val;
+              }
+            }
+          }
+        }
+      }
+    });
+  }
 }
 
-    async function downloadFullCompanyPDF() {
-      const data = getCompanyReportData();
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF();
-      const dateStr = new Date().toLocaleDateString('en-IN');
-      const periodLabel = data.selectedMonth ? `Month: ${data.selectedMonth}` : 'All Time Report';
+async function downloadFullCompanyPDF() {
+  const data = getCompanyReportData();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const dateStr = new Date().toLocaleDateString('en-IN');
+  const periodLabel = data.selectedMonth ? `Month: ${data.selectedMonth}` : 'All Time Report';
 
-      // --- 1. HEADER ---
-      doc.setFillColor(15, 23, 42);
-      doc.rect(0, 0, 210, 34, 'F');
+  const formatRs = (val) => `Rs. ${Number(val || 0).toLocaleString('en-IN')}`;
 
-      const logoImg = await loadLogoImage('/images/logo.png');
-      if (logoImg) {
-        doc.addImage(logoImg, 'PNG', 14, 6, 70, 20);
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(14);
-        doc.setFont('helvetica', 'bold');
-        doc.text('FULL COMPANY REPORT', 95, 17);
-        doc.setFontSize(9.5);
-        doc.setFont('helvetica', 'normal');
-        doc.text(`${periodLabel} | Generated: ${dateStr}`, 95, 24);
-      } else {
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(16);
-        doc.setFont('helvetica', 'bold');
-        doc.text('FULL COMPANY REPORT', 14, 17);
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'normal');
-        doc.text(`${periodLabel} | Generated: ${dateStr}`, 14, 24);
+  // High-resolution PNG with crisp white background (PDF ക്ലാരിറ്റിക്ക്)
+  const getCrispChartImage = (canvas) => {
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = canvas.width;
+    tempCanvas.height = canvas.height;
+    const ctx = tempCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+    ctx.drawImage(canvas, 0, 0);
+    return tempCanvas.toDataURL('image/png', 1.0);
+  };
+
+  // ഗ്രാഫിന് താഴെ വൃത്തിയായ explanation box വരയ്ക്കാനുള്ള helper
+  const drawInsightBox = (title, text, yPos) => {
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(14, yPos, 182, 22, 2, 2, 'FD');
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'bold');
+    doc.text(title, 18, yPos + 6);
+
+    doc.setTextColor(51, 65, 85);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    const lines = doc.splitTextToSize(text, 174);
+    doc.text(lines, 18, yPos + 12);
+  };
+
+  // --- 1. HEADER ---
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, 210, 34, 'F');
+
+  const logoImg = await loadLogoImage('/images/logo.png');
+  if (logoImg) {
+    doc.addImage(logoImg, 'PNG', 14, 6, 70, 20);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('FULL COMPANY REPORT', 95, 17);
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${periodLabel} | Generated: ${dateStr}`, 95, 24);
+  } else {
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('FULL COMPANY REPORT', 14, 17);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${periodLabel} | Generated: ${dateStr}`, 14, 24);
+  }
+
+  // --- 2. OVERALL SUMMARY TABLE ---
+  doc.autoTable({
+    startY: 42,
+    head: [['Total Pieces', 'Total Billed', 'Total Received', 'Total Pending', 'Total Loss/Exp', 'Net Profit']],
+    body: [[
+      `${data.totalPieces} pcs`,
+      formatRs(data.totalBilled),
+      formatRs(data.totalPaid),
+      formatRs(data.totalPending),
+      formatRs(data.totalLoss),
+      formatRs(data.totalProfit)
+    ]],
+    theme: 'grid',
+    headStyles: { fillColor: [30, 41, 59], textColor: 255, fontSize: 8.5 },
+    styles: { fontSize: 8.5, cellPadding: 3, halign: 'center' },
+    didParseCell: function (hookData) {
+      if (hookData.section === 'body' && hookData.column.index === 5) {
+        hookData.cell.styles.fontStyle = 'bold';
+        hookData.cell.styles.textColor = data.totalProfit >= 0 ? [22, 163, 74] : [220, 38, 38];
       }
+    }
+  });
 
-      // --- 2. OVERALL SUMMARY TABLE ---
-      doc.autoTable({
-        startY: 42,
-        head: [['Total Pieces', 'Total Billed', 'Total Received', 'Total Pending', 'Total Loss/Exp', 'Net Profit']],
-        body: [[
-          `${data.totalPieces} pcs`,
-          `Rs. ${data.totalBilled.toLocaleString('en-IN')}`,
-          `Rs. ${data.totalPaid.toLocaleString('en-IN')}`,
-          `Rs. ${data.totalPending.toLocaleString('en-IN')}`,
-          `Rs. ${data.totalLoss.toLocaleString('en-IN')}`,
-          `Rs. ${data.totalProfit.toLocaleString('en-IN')}`
-        ]],
-        theme: 'grid',
-        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontSize: 8.5 },
-        styles: { fontSize: 8.5, cellPadding: 3, halign: 'center' }
-      });
+  // --- 3. STORES TABLE ---
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Store-wise Summary:', 14, doc.lastAutoTable.finalY + 10);
 
-      // --- 3. STORES TABLE ---
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(11);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Store-wise Summary:', 14, doc.lastAutoTable.finalY + 10);
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 14,
+    head: [['Store Name', 'Location', 'Pieces', 'Billed (Rs.)', 'Paid (Rs.)', 'Pending (Rs.)']],
+    body: data.storeRows.map(r => [
+      r.status === 'DELETED' ? `${r.name} (Deleted)` : r.name,
+      r.location,
+      r.pieces,
+      r.billed.toLocaleString('en-IN'),
+      r.paid.toLocaleString('en-IN'),
+      r.pending.toLocaleString('en-IN')
+    ]),
+    theme: 'striped',
+    headStyles: { fillColor: [71, 85, 105], fontSize: 8.5 },
+    styles: { fontSize: 8 }
+  });
 
-      doc.autoTable({
-        startY: doc.lastAutoTable.finalY + 14,
-        head: [['Store Name', 'Location', 'Pieces', 'Billed (Rs.)', 'Paid (Rs.)', 'Pending (Rs.)']],
-        body: data.storeRows.map(r => [
-          r.status === 'DELETED' ? `${r.name} (Deleted)` : r.name,
-          r.location,
-          r.pieces,
-          r.billed.toLocaleString('en-IN'),
-          r.paid.toLocaleString('en-IN'),
-          r.pending.toLocaleString('en-IN')
-        ]),
-        theme: 'striped',
-        headStyles: { fillColor: [71, 85, 105], fontSize: 8.5 },
-        styles: { fontSize: 8 }
-      });
+  // --- 4. LOSS / EXPENSE TABLE ---
+  if (data.filteredLosses.length > 0) {
+    let nextY = doc.lastAutoTable.finalY + 10;
+    if (nextY > 250) { doc.addPage(); nextY = 20; }
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Loss / Expense Details:', 14, nextY);
 
-      // --- 4. LOSS / EXPENSE TABLE ---
-      if (data.filteredLosses.length > 0) {
-        let nextY = doc.lastAutoTable.finalY + 10;
-        if (nextY > 250) { doc.addPage(); nextY = 20; }
-        doc.setFontSize(11);
-        doc.setFont('helvetica', 'bold');
-        doc.text('Loss / Expense Details:', 14, nextY);
+    doc.autoTable({
+      startY: nextY + 4,
+      head: [['Date', 'Reason', 'Amount (Rs.)']],
+      body: data.filteredLosses.map(l => [
+        l.date || '-',
+        l.lossReason || l.reason || '-',
+        (Number(l.lossAmount || l.amount) || 0).toLocaleString('en-IN')
+      ]),
+      theme: 'striped',
+      headStyles: { fillColor: [217, 119, 6], fontSize: 8.5 },
+      styles: { fontSize: 8 }
+    });
+  }
 
-        doc.autoTable({
-          startY: nextY + 4,
-          head: [['Date', 'Reason', 'Amount (Rs.)']],
-          body: data.filteredLosses.map(l => [
-            l.date || '-',
-            l.lossReason || l.reason || '-',
-            (Number(l.lossAmount || l.amount) || 0).toLocaleString('en-IN')
-          ]),
-          theme: 'striped',
-          headStyles: { fillColor: [217, 119, 6], fontSize: 8.5 },
-          styles: { fontSize: 8 }
-        });
+  // --- 4.5. NET PROFIT BREAKDOWN TABLE ---
+  {
+    let nextY = doc.lastAutoTable.finalY + 10;
+    if (nextY > 240) { doc.addPage(); nextY = 20; }
+
+    const isProfit = data.totalProfit >= 0;
+    doc.setTextColor(isProfit ? 22 : 220, isProfit ? 163 : 38, isProfit ? 74 : 38);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text(isProfit ? 'Net Profit Summary:' : 'Net Loss Summary:', 14, nextY);
+
+    doc.autoTable({
+      startY: nextY + 4,
+      head: [['Description', 'Amount (Rs.)']],
+      body: [
+        ['Total Received (Income)', `+ ${data.totalPaid.toLocaleString('en-IN')}`],
+        ['Total Loss / Expense', `- ${data.totalLoss.toLocaleString('en-IN')}`],
+        [isProfit ? 'Current Net Profit' : 'Current Net Loss', `${data.totalProfit.toLocaleString('en-IN')}`]
+      ],
+      theme: 'striped',
+      headStyles: {
+        fillColor: isProfit ? [22, 163, 74] : [220, 38, 38],
+        textColor: 255,
+        fontSize: 8.5
+      },
+      styles: { fontSize: 8.5 },
+      didParseCell: function (hookData) {
+        if (hookData.section === 'body' && hookData.row.index === 2) {
+          hookData.cell.styles.fontStyle = 'bold';
+          hookData.cell.styles.textColor = isProfit ? [22, 163, 74] : [220, 38, 38];
+        }
       }
+    });
+  }
 
-      // --- 5. GRAPHS PAGE (Always rendered cleanly even if modal is closed) ---
-      const modal = document.getElementById('companyGraphModal');
-      const wasClosed = modal && !modal.classList.contains('active');
-      if (wasClosed) modal.classList.add('active');
-      renderCompanyGraphs();
-      await new Promise(r => setTimeout(r, 150));
+  // --- 5. GRAPHS CAPTURE ---
+  const modal = document.getElementById('companyGraphModal');
+  const wasClosed = modal && !modal.classList.contains('active');
+  if (wasClosed) modal.classList.add('active');
+  renderCompanyGraphs();
+  // Chart.js animation പൂർത്തിയാകാൻ 500ms കാത്തിരിക്കുന്നു
+  await new Promise(r => setTimeout(r, 500));
 
-      const fCanvas = document.getElementById('financialChart');
-      const sCanvas = document.getElementById('storesChart');
+  const fCanvas = document.getElementById('financialChart');
+  const sCanvas = document.getElementById('storesChart');
+  const gCanvas = document.getElementById('growthChart');
+  const dCanvas = document.getElementById('dailyChart');
 
-      doc.addPage();
-      doc.setFillColor(15, 23, 42);
-      doc.rect(0, 0, 210, 20, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`COMPANY GRAPHS - ${periodLabel}`, 14, 13);
+  // --- Calculations for Explanations ---
+  const collectionRate = data.totalBilled > 0
+    ? ((data.totalPaid / data.totalBilled) * 100).toFixed(1)
+    : '0.0';
+  const pendingRate = data.totalBilled > 0
+    ? ((data.totalPending / data.totalBilled) * 100).toFixed(1)
+    : '0.0';
 
-      if (fCanvas) {
-        doc.setTextColor(30, 41, 59);
-        doc.setFontSize(11);
-        doc.text('1. Financial Overview (Billed vs Paid vs Pending vs Loss vs Profit)', 14, 32);
-        doc.addImage(fCanvas.toDataURL('image/png', 1.0), 'PNG', 14, 36, 182, 90);
-      }
+  const topPendingStore = [...data.storeRows].sort((a, b) => b.pending - a.pending)[0];
+  const topBilledStore = [...data.storeRows].sort((a, b) => b.billed - a.billed)[0];
 
-      if (sCanvas) {
-        doc.setTextColor(30, 41, 59);
-        doc.setFontSize(11);
-        doc.text('2. Top Stores: Paid vs Pending', 14, 140);
-        doc.addImage(sCanvas.toDataURL('image/png', 1.0), 'PNG', 14, 144, 182, 90);
-      }
-
-      const gCanvas = document.getElementById('growthChart');
-if (gCanvas) {
+  // --- PAGE: FINANCIAL & STORES GRAPHS ---
   doc.addPage();
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, 210, 20, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
-  doc.text('MONTHLY GROWTH TREND', 14, 13);
-  doc.addImage(gCanvas.toDataURL('image/png', 1.0), 'PNG', 14, 30, 182, 95);
-}
+  doc.text(`COMPANY GRAPHS - ${periodLabel}`, 14, 13);
 
-      if (wasClosed) modal.classList.remove('active');
+  if (fCanvas) {
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('1. Financial Overview (Billed vs Paid vs Pending vs Loss vs Profit)', 14, 30);
+    doc.addImage(getCrispChartImage(fCanvas), 'PNG', 14, 34, 182, 82, undefined, 'FAST');
 
-      const fileName = `ExpetBill_Company_Report_${data.selectedMonth || 'All_Time'}_${dateStr.replace(/\//g, '-')}.pdf`;
-      doc.save(fileName);
+    const fExplanation = `Total billed is ${formatRs(data.totalBilled)} with ${formatRs(data.totalPaid)} received (${collectionRate}% collection rate). Pending balance stands at ${formatRs(data.totalPending)} (${pendingRate}%). After deducting ${formatRs(data.totalLoss)} in recorded loss/expenses, the net profit is ${formatRs(data.totalProfit)}.`;
+    drawInsightBox('Graph Summary & Insight:', fExplanation, 120);
+  }
+
+  if (sCanvas) {
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('2. Top Stores: Paid vs Pending', 14, 154);
+    doc.addImage(getCrispChartImage(sCanvas), 'PNG', 14, 158, 182, 82, undefined, 'FAST');
+
+    let sExplanation = `Comparison across ${data.storeRows.length} store(s) in this period.`;
+    if (topBilledStore && topBilledStore.billed > 0) {
+      sExplanation += ` Highest billed store: ${topBilledStore.name} (${formatRs(topBilledStore.billed)}).`;
     }
+    if (topPendingStore && topPendingStore.pending > 0) {
+      sExplanation += ` Highest pending balance: ${topPendingStore.name} (${formatRs(topPendingStore.pending)}).`;
+    } else {
+      sExplanation += ` All listed stores have cleared their dues.`;
+    }
+    drawInsightBox('Store Performance Insight:', sExplanation, 244);
+  }
+
+  // --- PAGE: MONTHLY GROWTH & DAILY TREND GRAPHS ---
+  if (gCanvas || dCanvas) {
+    doc.addPage();
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 210, 20, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`GROWTH & DAILY TRENDS - ${periodLabel}`, 14, 13);
+
+    if (gCanvas) {
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('3. Monthly Growth Trend (Billed vs Received vs Net Profit)', 14, 30);
+      doc.addImage(getCrispChartImage(gCanvas), 'PNG', 14, 34, 182, 82, undefined, 'FAST');
+
+      const gExplanation = `Tracks month-by-month business progress. The red line shows Billed amounts, the mint-green line shows Received payments, and the dashed dark line shows Net Profit (Received minus Loss/Expenses).`;
+      drawInsightBox('Monthly Trend Guide:', gExplanation, 120);
+    }
+
+    if (dCanvas) {
+      const dailyTitle = document.getElementById('dailyChartTitle')?.innerText || '4. Daily Trend';
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`4. ${dailyTitle}`, 14, 154);
+      doc.addImage(getCrispChartImage(dCanvas), 'PNG', 14, 158, 182, 82, undefined, 'FAST');
+
+      const dExplanation = `Displays day-to-day billing and collection activity${data.selectedMonth ? ` for ${data.selectedMonth}` : ' for the last 30 active days'}. Peaks indicate high supply or payment days, helping track cash flow consistency.`;
+      drawInsightBox('Daily Activity Guide:', dExplanation, 244);
+    }
+  }
+
+  // Modal മുൻപ് closed ആയിരുന്നെങ്കിൽ തിരികെ close ചെയ്യുന്നു
+  if (wasClosed) modal.classList.remove('active');
+
+  // --- FOOTER PAGE NUMBERS ---
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(148, 163, 184);
+    doc.text(`ExpetBill Report | Generated on ${dateStr}`, 14, 289);
+    doc.text(`Page ${i} of ${totalPages}`, 196, 289, { align: 'right' });
+  }
+
+  const fileName = `ExpetBill_Company_Report_${data.selectedMonth || 'All_Time'}_${dateStr.replace(/\//g, '-')}.pdf`;
+  doc.save(fileName);
+}
   </script>
 </body>
 </html>
