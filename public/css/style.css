@@ -195,7 +195,7 @@ html, body {
 }
 
 /* =========================================================
-   3. CONTAINER, 5-CARD KPI GRID & SUMMARY HEADER BAR
+   3. CONTAINER, SINGLE-ROW KPI GRID & SUMMARY HEADER BAR
    ========================================================= */
 .container {
   max-width: 1280px;
@@ -203,17 +203,18 @@ html, body {
   padding: 0 1.5rem;
 }
 
-/* Desktop: Always 5 equal bars in 1 row */
+/* Laptop / Desktop: Ella KPI cards-um otta line-il (5 or 6 equal bars) */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.9rem;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.8rem;
   margin-bottom: 1.25rem;
 }
 
 .kpi-card {
   background: var(--surface);
-  padding: 1rem 1.05rem;
+  padding: 0.95rem 1rem;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -222,10 +223,10 @@ html, body {
 }
 
 .kpi-label {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.35px;
   font-weight: 600;
   display: block;
   white-space: nowrap;
@@ -234,7 +235,7 @@ html, body {
 }
 
 .kpi-card h3 {
-  font-size: 1.32rem;
+  font-size: 1.25rem;
   margin-top: 5px;
   color: var(--primary);
   white-space: nowrap;
@@ -1060,10 +1061,11 @@ html, body {
 }
 
 /* =========================================================
-   10. TABLET / SMALL LAPTOP (<= 1024px) - KPI 3 + 2 Layout
+   10. TABLET / SMALL LAPTOP (<= 1024px)
    ========================================================= */
 @media (max-width: 1024px) {
   .kpi-grid {
+    grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -1107,8 +1109,9 @@ html, body {
     border-radius: 12px;
   }
 
-  /* KPI Cards - 2 + 2 + Full Width Last Card */
+  /* KPI Cards - Mobile: 2x2x2 (6 cards) or 2+2+1 Full Width (5 cards) */
   .kpi-grid {
+    grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.48rem;
     margin-bottom: 0.65rem;
