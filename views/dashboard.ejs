@@ -315,6 +315,27 @@
   </div>
   
 
+  <!-- WhatsApp Date Selection Modal -->
+<div id="waDateModal" class="modal" onclick="if(event.target === this) closeModal('waDateModal')">
+  <div class="modal-content modal-sm">
+    <div class="modal-header">
+      <h3>Send WhatsApp Statement</h3>
+      <button type="button" class="close-btn" onclick="closeModal('waDateModal')">×</button>
+    </div>
+    <input type="hidden" id="waStoreId">
+    <div class="form-group">
+      <label for="waTargetDate">Select Bill Date (Which day's bill is this?)</label>
+      <input type="date" id="waTargetDate">
+      <small style="color: var(--muted); font-size: 0.78rem; display: block; margin-top: 4px;">
+        Usually, today's date will be selected by default. Change the date to send yesterday's bill.
+      </small>
+    </div>
+    <button type="button" class="btn-whatsapp full-width" onclick="confirmSendWhatsApp()">
+      Send on WhatsApp
+    </button>
+  </div>
+</div>
+
   <script src="/js/app.js"></script>
   <script>
   if ('serviceWorker' in navigator) {

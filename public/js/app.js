@@ -811,7 +811,7 @@ function pendingAmountChange(storeid) {
   if (!store) return;
 }
 // ==========================================
-// 9. SEND WHATSAPP MESSAGE ONLY (PDF ഇല്ലാതെ)
+// 9. WHATSAPP MODAL OPEN (Date Select ചെയ്യാൻ)
 // ==========================================
 function sendWhatsApp(storeId) {
   const store = allStores.find(s => Number(s.id) === Number(storeId));
@@ -820,75 +820,120 @@ function sendWhatsApp(storeId) {
     return;
   }
 
-  // ഡാറ്റ പരിശോധിക്കാൻ Console-ൽ കാണിക്കുന്നു
-  console.log('Store Data:', store);
-  console.log('Store Ledger:', store.ledger);
+  // ഇന്നത്തെ തീയതി YYYY-MM-DD ഫോർമാറ്റിൽ ഉണ്ടാക്കുന്നു
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  document.getElementById('waStoreId').value = storeId;
+  document.getElementById('waTargetDate').value = todayStr; // ഡിഫോൾട്ട് ആയി ഇന്ന്
+  openModal('waDateModal');
+}
+
+// ==========================================
+// 9.5. CONFIRM & SEND WHATSAPP (സെലക്ട് ചെയ്ത തീയതി വെച്ച്)
+// ==========================================
+function confirmSendWhatsApp() {
+  const storeId = document.getElementById('waStoreId').value;
+  const selectedDate = document.getElementById('waTargetDate').value; // ഉദാ: "2026-12-22"
+
+  if (!selectedDate) {
+    alert('ദയവായി ഒരു തീയതി തിരഞ്ഞെടുക്കുക!');
+    return;
+  }
+
+  const store = allStores.find(s => Number(s.id) === Number(storeId));
+  if (!store) {
+    alert('സ്റ്റോർ കണ്ടെത്താനായില്ല!');
+    return;
+  }
 
   const pendingAmount = Number(store.pendingAmount) || 0;
   const rawLedger = Array.isArray(store.ledger) ? store.ledger : [];
 
+  // ഫോൺ നമ്പർ ശരിയാക്കുന്നു
   let cleanPhone = String(store.phone || '').replace(/\D/g, '');
-  // മുന്നിൽ 0 ഉണ്ടെങ്കിൽ അത് മാറ്റുന്നു
   if (cleanPhone.length === 11 && cleanPhone.startsWith('0')) {
     cleanPhone = cleanPhone.slice(1);
   }
   if (cleanPhone.length === 10) {
     cleanPhone = '91' + cleanPhone;
   }
-
   if (!cleanPhone) {
     alert('ഈ സ്റ്റോറിന്റെ ഫോൺ നമ്പർ നൽകിയിട്ടില്ല!');
     return;
   }
 
-  const now = new Date();
-  const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const utcToday = now.toISOString().split('T')[0];
+  // സെലക്ട് ചെയ്ത തീയതി (YYYY-MM-DD)
+  const [selYear, selMonth, selDay] = selectedDate.split('-').map(Number);
 
-  const isEntryToday = (dateVal) => {
+  // മെസ്സേജിൽ കാണിക്കാനുള്ള ഭംഗിയുള്ള തീയതി (ഉദാ: 22-12-2026)
+  const displayDate = `${String(selDay).padStart(2, '0')}-${String(selMonth).padStart(2, '0')}-${selYear}`;
+
+  // ഇന്നത്തേത് ആണെങ്കിൽ "Today's", അല്ലെങ്കിൽ ആ തീയതി കാണിക്കുന്നു
+  const now = new Date();
+  const isToday = selYear === now.getFullYear() &&
+                  selMonth === (now.getMonth() + 1) &&
+                  selDay === now.getDate();
+  const dateLabel = isToday ? "Today's" : `${displayDate}`;
+
+  // ലെഡ്ജറിലെ തീയതി സെലക്ട് ചെയ്ത തീയതിയുമായി ഒത്തുനോക്കുന്നു
+  const isEntryMatchingDate = (dateVal) => {
     if (!dateVal) return false;
     const rawDate = String(dateVal).trim();
-    if (rawDate.startsWith(localToday) || rawDate.startsWith(utcToday)) {
+
+    // 1. YYYY-MM-DD ഫോർമാറ്റ്
+    if (rawDate.startsWith(selectedDate)) {
       return true;
     }
+
+    // 2. DD/MM/YYYY അല്ലെങ്കിൽ DD-MM-YYYY ഫോർമാറ്റ്
     const dmyMatch = rawDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
     if (dmyMatch) {
-      return Number(dmyMatch[1]) === now.getDate() &&
-             Number(dmyMatch[2]) === (now.getMonth() + 1) &&
-             Number(dmyMatch[3]) === now.getFullYear();
+      return Number(dmyMatch[1]) === selDay &&
+             Number(dmyMatch[2]) === selMonth &&
+             Number(dmyMatch[3]) === selYear;
     }
-    // മറ്റേതെങ്കിലും തീയതി ഫോർമാറ്റ് ആണെങ്കിൽ Date ഒബ്ജക്റ്റ് ആക്കി പരിശോധിക്കുന്നു
+
+    // 3. മറ്റ് തീയതി ഫോർമാറ്റുകൾ
     const parsed = new Date(rawDate);
     if (!isNaN(parsed.getTime())) {
-      return parsed.getDate() === now.getDate() &&
-             parsed.getMonth() === now.getMonth() &&
-             parsed.getFullYear() === now.getFullYear();
+      return parsed.getDate() === selDay &&
+             (parsed.getMonth() + 1) === selMonth &&
+             parsed.getFullYear() === selYear;
     }
     return false;
   };
 
-  const todaysPieces = rawLedger.reduce((sum, item) => {
+  // ആ തീയതിയിലെ ആകെ സപ്ലൈ പീസുകൾ
+  const dayPieces = rawLedger.reduce((sum, item) => {
     const type = String(item.type || '').trim().toUpperCase();
-    if (type === 'SUPPLY' && isEntryToday(item.date)) {
+    if (type === 'SUPPLY' && isEntryMatchingDate(item.date)) {
       return sum + (Number(item.pieces) || 0);
     }
     return sum;
   }, 0);
 
-  const todaysPaid = rawLedger.reduce((sum, item) => {
+  // ആ തീയതിയിൽ അടച്ച ആകെ ക്യാഷ്
+  const dayPaid = rawLedger.reduce((sum, item) => {
     const type = String(item.type || '').trim().toUpperCase();
-    if (type === 'PAYMENT' && isEntryToday(item.date)) {
+    if (type === 'PAYMENT' && isEntryMatchingDate(item.date)) {
       return sum + (Number(item.amount) || 0);
     }
     return sum;
   }, 0);
 
+  // വാട്സ്ആപ്പ് മെസ്സേജ് തയ്യാറാക്കുന്നു
+  const ownerName = String(store.owner || '').trim();
+  const storeName = String(store.name || '').trim();
   const statementLink = `${window.location.origin}/statement/${store.id}`;
-  const shortMsg = `Hello *${store.owner}*,\nHere is the live billing statement for *${store.name}*:\n\n• Today's Supply Pieces: *${todaysPieces}*\n• Today's Paid Cash: *₹${todaysPaid.toLocaleString('en-IN')}*\n• Pending Balance: *₹${pendingAmount.toLocaleString('en-IN')}*\n\n• View Full History & PDF:\n${statementLink}`;
+  const shortMsg = `Hello *${ownerName}*,\nHere is the billing statement for *${storeName}*:\n\n• Date: *${displayDate}*\n• ${dateLabel} Supply Pieces: *${dayPieces}*\n• ${dateLabel} Paid Cash: *₹${dayPaid.toLocaleString('en-IN')}*\n• Pending Balance: *₹${pendingAmount.toLocaleString('en-IN')}*\n\n• View Full History & PDF:\n${statementLink}`;
+
 
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(shortMsg)}`;
 
-  // Popup blocker ഒഴിവാക്കാൻ:
+  closeModal('waDateModal');
+
+  // Popup blocker ഒഴിവാക്കി വാട്സ്ആപ്പ് തുറക്കുന്നു
   const link = document.createElement('a');
   link.href = whatsappUrl;
   link.target = '_blank';
